@@ -6275,10 +6275,10 @@ Add three things to the system:
  
 The TestAddTransaction and TestGetTypeSummary tests are provided.
 */
-`, 
-            starterCode: ` 
-using System; 
-using System.Collections.Generic; 
+`,
+            starterCode: '
+using System;
+using System.Collections.Generic;
 using System.Collections; 
 using System.Linq; 
 using System.Runtime.CompilerServices; 
@@ -7429,8 +7429,8 @@ Return:
 {'A': 3, 'B': 3, 'C': 2}
  
 Complexity variables:  
-- `N` = total number of log records (length of logs)
-- `R` = range of times (max(endTime)−min(startTime))
+- N = total number of log records (length of logs)
+- R = range of times (max(endTime)−min(startTime))
 */
 `, 
             starterCode: ` 
