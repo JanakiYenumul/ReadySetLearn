@@ -5765,6 +5765,2160 @@ class Solution
     }
 }
 `
+        },
+        {
+            id: 321,
+            title: "Q31 : Bank Imported Transaction Manager- Fix unit tests",
+            description: `
+/*
+We are building a program to manage a bank's imported transactions. The system tracks transactions from multiple sources (partner institutions, customer statement uploads, legacy migrations), each belonging to an account. The program allows staff to import transactions, query per-account summaries, and reconcile activity across sources.
+ 
+Definitions:
+* A "transaction" is an object that represents a single financial event. It has properties for the transaction ID, account ID, amount (always positive), transaction type, timestamp (day number since a reference point), description, and source.
+* An "import system" is a class used for managing all imported transactions for the bank.
+* A "credit" is a transaction type that increases the account balance. Deposit and Interest are credits.
+* A "debit" is a transaction type that decreases the account balance. Withdrawal, Fee, and Transfer are debits.
+* NetChange represents the net movement in an account's balance across all its transactions. It is positive if credits exceed debits, and negative if debits exceed credits.
+ 
+To begin with, we present you with two tasks:
+1-1) Read through and understand the code below. Feel free to run it.
+1-2) The test for ImportSystem is not passing due to a bug in the code. Make the necessary changes to ImportSystem to fix the bug.
+*/
+`,
+            starterCode: `
+using System;
+using System.Collections.Generic;
+using System.Collections;
+using System.Linq;
+using System.Runtime.CompilerServices;
+ 
+enum TransactionType
+{
+    Deposit = 1,
+    Withdrawal = 2,
+    Transfer = 3,
+    Fee = 4,
+    Interest = 5,
+}
+ 
+class Transaction
+{
+    public string TransactionId { get; }
+    public int AccountId { get; }
+    public double Amount { get; }
+    public TransactionType TransactionType { get; }
+    public int Timestamp { get; }
+    public string Description { get; }
+    public string Source { get; }
+ 
+    public Transaction(string transactionId, int accountId, double amount,
+                       TransactionType transactionType, int timestamp,
+                       string description, string source)
+    {
+        TransactionId = transactionId;
+        AccountId = accountId;
+        Amount = amount;
+        TransactionType = transactionType;
+        Timestamp = timestamp;
+        Description = description;
+        Source = source;
+    }
+ 
+    public override bool Equals(object? other) =>
+        other is Transaction t
+        && TransactionId == t.TransactionId
+        && AccountId == t.AccountId
+        && Amount == t.Amount
+        && TransactionType == t.TransactionType
+        && Timestamp == t.Timestamp
+        && Description == t.Description
+        && Source == t.Source;
+ 
+    public override int GetHashCode() =>
+        HashCode.Combine(TransactionId, AccountId, Amount, TransactionType, Timestamp, Description, Source);
+ 
+    public override string ToString() =>
+        $"Transaction ID: {TransactionId}, Account: {AccountId}, " +
+        $"Amount: {Amount}, Type: {TransactionType}, " +
+        $"Timestamp: {Timestamp}, Description: {Description}, " +
+        $"Source: {Source}";
+}
+ 
+class ImportSystem
+{
+    public readonly List<Transaction> Transactions = new();
+    public void AddTransaction(Transaction transaction) => Transactions.Add(transaction);
+ 
+   public Dictionary<string, object> GetAccountSummary(int accountId)
+    {
+        double totalCredits = 0;
+        double totalDebits = 0;
+        int transactionCount = 0;
+        foreach (var t in Transactions)
+        {
+            if (t.AccountId != accountId) continue;
+            transactionCount++;
+            if (t.TransactionType == TransactionType.Deposit
+                    || t.TransactionType == TransactionType.Interest)
+            {
+                totalCredits += t.Amount;
+            }
+//Bug 1 : Missing condition
+            else if (t.TransactionType == TransactionType.Withdrawal
+                    || t.TransactionType == TransactionType.Fee)
+            {
+                totalDebits += t.Amount;
+            }
+        }
+ 
+// Bug 2 : check netChange calculation
+        double netChange = totalDebits - totalCredits;
+ 
+        return new Dictionary<string, object>
+        {
+            { "total_credits", totalCredits },
+            { "total_debits", totalDebits },
+            { "net_change", netChange },
+            { "transaction_count", transactionCount },
+        };
+    }
+}
+ 
+public class Program
+{
+    static readonly List<string> failures = new List<string>();
+ 
+    static void AssertEqual<T>(T expected, T actual,
+        [CallerMemberName] string member = "",
+        [CallerLineNumber] int line = 0)
+    {
+        if (EqualityComparer<T>.Default.Equals(expected, actual)) return;
+        RecordFailure(member, line, FormatValue(expected), FormatValue(actual));
+    }
+ 
+    static void AssertEqual(double expected, double actual, double tolerance,
+        [CallerMemberName] string member = "",
+        [CallerLineNumber] int line = 0)
+    {
+        if (Math.Abs(expected - actual) <= tolerance) return;
+        RecordFailure(member, line, FormatValue(expected), FormatValue(actual));
+    }
+ 
+    static void AssertDictEqual<TKey, TValue>(IDictionary<TKey, TValue> expected, IDictionary<TKey, TValue> actual,
+        [CallerMemberName] string member = "",
+        [CallerLineNumber] int line = 0)
+    {
+        bool equal = expected.Count == actual.Count
+            && expected.All(entry => actual.TryGetValue(entry.Key, out var value)
+                                     && EqualityComparer<TValue>.Default.Equals(entry.Value, value));
+        if (equal) return;
+        RecordFailure(member, line, FormatDict(expected), FormatDict(actual));
+    }
+ 
+    static void RecordFailure(string member, int line, string expected, string actual)
+    {
+        failures.Add($"[Line {line}] Expected: {expected}, Actual: {actual}");
+    }
+ 
+    static string FormatValue(object? value)
+    {
+        if (value == null) return "null";
+        if (value is string) return $"\"{value}\"";
+        return value.ToString() ?? "null";
+    }
+ 
+    static string FormatDict<TKey, TValue>(IDictionary<TKey, TValue> value)
+    {
+        var entries = value.Select(entry => $"{FormatValue(entry.Key)}: {FormatValue(entry.Value)}");
+        return "{" + string.Join(", ", entries) + "}";
+    }
+ 
+    static string FormatList<T>(IList<T> value)
+    {
+        return "[" + string.Join(", ", value.Select(item => FormatValue(item))) + "]";
+    }
+ 
+    static void AssertListEqual<T>(IList<T> expected, IList<T> actual,
+        [CallerMemberName] string member = "",
+        [CallerLineNumber] int line = 0)
+    {
+        bool equal = expected.Count == actual.Count && expected.SequenceEqual(actual);
+        if (equal) return;
+        RecordFailure(member, line, FormatList(expected), FormatList(actual));
+    }
+ 
+    static void RunTest(string name, Action test)
+    {
+        int start = failures.Count;
+        test();
+        if (failures.Count == start)
+        {
+            Console.WriteLine($"Passed: {name}");
+        }
+        else
+        {
+            Console.WriteLine($"Failed: {name}");
+            for (int i = start; i < failures.Count; i++)
+                Console.WriteLine($"    {failures[i]}");
+        }
+    }
+ 
+    static void TestTransaction()
+    {
+        var t = new Transaction(
+            "t001", 101, 500.00, TransactionType.Deposit, 1, "Salary", "SRC_A");
+        AssertEqual("t001", t.TransactionId);
+        AssertEqual(101, t.AccountId);
+        AssertEqual(500.00, t.Amount);
+        AssertEqual(TransactionType.Deposit, t.TransactionType);
+        AssertEqual(1, t.Timestamp);
+        AssertEqual("Salary", t.Description);
+        AssertEqual("SRC_A", t.Source);
+    }
+ 
+    static void TestAccountSummary()
+    {
+        var system = new ImportSystem();
+        system.AddTransaction(new Transaction("t001", 101, 500.00, TransactionType.Deposit,    1, "Salary",        "SRC_A"));
+        system.AddTransaction(new Transaction("t002", 101, 300.00, TransactionType.Deposit,    2, "Refund",        "SRC_A"));
+       system.AddTransaction(new Transaction("t003", 101, 150.00, TransactionType.Withdrawal, 3, "ATM",           "SRC_A"));
+        system.AddTransaction(new Transaction("t004", 101,  50.00, TransactionType.Fee,        4, "Service fee",   "SRC_A"));
+        system.AddTransaction(new Transaction("t005", 101, 200.00, TransactionType.Transfer,   5, "Wire out",      "SRC_A"));
+        system.AddTransaction(new Transaction("t006", 101,  20.00, TransactionType.Interest,   6, "Interest paid", "SRC_A"));
+        system.AddTransaction(new Transaction("t007", 202, 100.00, TransactionType.Deposit,    7, "Deposit",       "SRC_A"));
+        system.AddTransaction(new Transaction("t008", 202,  30.00, TransactionType.Withdrawal, 8, "Withdrawal",    "SRC_A"));
+ 
+        var summary101 = system.GetAccountSummary(101);
+        AssertEqual(820.00, (double)summary101["total_credits"], 0.01);
+        AssertEqual(400.00, (double)summary101["total_debits"], 0.01);
+        AssertEqual(420.00, (double)summary101["net_change"], 0.01);
+        AssertEqual(6, (int)summary101["transaction_count"]);
+ 
+        var summary202 = system.GetAccountSummary(202);
+        AssertEqual(100.00, (double)summary202["total_credits"], 0.01);
+        AssertEqual(30.00, (double)summary202["total_debits"], 0.01);
+        AssertEqual(70.00, (double)summary202["net_change"], 0.01);
+        AssertEqual(2, (int)summary202["transaction_count"]);
+    }
+ 
+    public static void Main()
+    {
+        RunTest("TestTransaction", TestTransaction);
+        RunTest("TestAccountSummary", TestAccountSummary);
+ 
+        if (failures.Count == 0)
+            Console.WriteLine("All tests passed successfully.");
+    }
+}  
+`,
+            hints: [
+                "Check every debit transaction type.",
+                "Verify the net change calculation."
+            ],
+            solution: `
+using System;
+using System.Collections.Generic;
+using System.Collections;
+using System.Linq;
+using System.Runtime.CompilerServices;
+ 
+enum TransactionType
+{
+    Deposit = 1,
+    Withdrawal = 2,
+    Transfer = 3,
+    Fee = 4,
+    Interest = 5,
+}
+ 
+class Transaction
+{
+    public string TransactionId { get; }
+    public int AccountId { get; }
+    public double Amount { get; }
+    public TransactionType TransactionType { get; }
+    public int Timestamp { get; }
+    public string Description { get; }
+    public string Source { get; }
+ 
+    public Transaction(string transactionId, int accountId, double amount,
+                       TransactionType transactionType, int timestamp,
+                       string description, string source)
+    {
+        TransactionId = transactionId;
+        AccountId = accountId;
+        Amount = amount;
+        TransactionType = transactionType;
+        Timestamp = timestamp;
+        Description = description;
+        Source = source;
+    }
+ 
+    public override bool Equals(object? other) =>
+
+       other is Transaction t
+        && TransactionId == t.TransactionId
+        && AccountId == t.AccountId
+        && Amount == t.Amount
+        && TransactionType == t.TransactionType
+        && Timestamp == t.Timestamp
+        && Description == t.Description
+        && Source == t.Source;
+ 
+    public override int GetHashCode() =>
+        HashCode.Combine(TransactionId, AccountId, Amount, TransactionType, Timestamp, Description, Source);
+ 
+    public override string ToString() =>
+        $"Transaction ID: {TransactionId}, Account: {AccountId}, " +
+        $"Amount: {Amount}, Type: {TransactionType}, " +
+        $"Timestamp: {Timestamp}, Description: {Description}, " +
+        $"Source: {Source}";
+}
+ 
+class ImportSystem
+{
+    public readonly List<Transaction> Transactions = new();
+    public void AddTransaction(Transaction transaction) => Transactions.Add(transaction);
+ 
+   public Dictionary<string, object> GetAccountSummary(int accountId)
+    {
+        double totalCredits = 0;
+        double totalDebits = 0;
+        int transactionCount = 0;
+        foreach (var t in Transactions)
+        {
+            if (t.AccountId != accountId) continue;
+            transactionCount++;
+            if (t.TransactionType == TransactionType.Deposit
+                    || t.TransactionType == TransactionType.Interest)
+            {
+                totalCredits += t.Amount;
+            }
+//Bug 1 : Missing condition
+            else if (t.TransactionType == TransactionType.Withdrawal
+                    || t.TransactionType == TransactionType.Fee
+                    ||t.TransactionType==TransactionType.Transfer)
+            {
+                totalDebits += t.Amount;
+            }
+        }
+ 
+// Bug 2 : check netChange calculation
+        double netChange = totalCredits - totalDebits;
+ 
+        return new Dictionary<string, object>
+        {
+            { "total_credits", totalCredits },
+            { "total_debits", totalDebits },
+            { "net_change", netChange },
+            { "transaction_count", transactionCount },
+        };
+    }
+}
+ 
+public class Program
+{
+    static readonly List<string> failures = new List<string>();
+ 
+    static void AssertEqual<T>(T expected, T actual,
+        [CallerMemberName] string member = "",
+        [CallerLineNumber] int line = 0)
+    {
+        if (EqualityComparer<T>.Default.Equals(expected, actual)) return;
+        RecordFailure(member, line, FormatValue(expected), FormatValue(actual));
+    }
+ 
+    static void AssertEqual(double expected, double actual, double tolerance,
+        [CallerMemberName] string member = "",
+        [CallerLineNumber] int line = 0)
+    {
+        if (Math.Abs(expected - actual) <= tolerance) return;
+        RecordFailure(member, line, FormatValue(expected), FormatValue(actual));
+    }
+ 
+    static void AssertDictEqual<TKey, TValue>(IDictionary<TKey, TValue> expected, IDictionary<TKey, TValue> actual,
+        [CallerMemberName] string member = "",
+        [CallerLineNumber] int line = 0)
+    {
+        bool equal = expected.Count == actual.Count
+
+           && expected.All(entry => actual.TryGetValue(entry.Key, out var value)
+                                     && EqualityComparer<TValue>.Default.Equals(entry.Value, value));
+        if (equal) return;
+        RecordFailure(member, line, FormatDict(expected), FormatDict(actual));
+    }
+ 
+    static void RecordFailure(string member, int line, string expected, string actual)
+    {
+        failures.Add($"[Line {line}] Expected: {expected}, Actual: {actual}");
+    }
+ 
+    static string FormatValue(object? value)
+    {
+        if (value == null) return "null";
+        if (value is string) return $"\"{value}\"";
+        return value.ToString() ?? "null";
+    }
+ 
+    static string FormatDict<TKey, TValue>(IDictionary<TKey, TValue> value)
+    {
+        var entries = value.Select(entry => $"{FormatValue(entry.Key)}: {FormatValue(entry.Value)}");
+        return "{" + string.Join(", ", entries) + "}";
+    }
+ 
+    static string FormatList<T>(IList<T> value)
+    {
+        return "[" + string.Join(", ", value.Select(item => FormatValue(item))) + "]";
+    }
+ 
+    static void AssertListEqual<T>(IList<T> expected, IList<T> actual,
+        [CallerMemberName] string member = "",
+        [CallerLineNumber] int line = 0)
+    {
+        bool equal = expected.Count == actual.Count && expected.SequenceEqual(actual);
+        if (equal) return;
+        RecordFailure(member, line, FormatList(expected), FormatList(actual));
+    }
+ 
+    static void RunTest(string name, Action test)
+    {
+        int start = failures.Count;
+        test();
+        if (failures.Count == start)
+        {
+            Console.WriteLine($"Passed: {name}");
+        }
+        else
+        {
+            Console.WriteLine($"Failed: {name}");
+            for (int i = start; i < failures.Count; i++)
+                Console.WriteLine($"    {failures[i]}");
+        }
+    }
+ 
+    static void TestTransaction()
+    {
+        var t = new Transaction(
+            "t001", 101, 500.00, TransactionType.Deposit, 1, "Salary", "SRC_A");
+        AssertEqual("t001", t.TransactionId);
+        AssertEqual(101, t.AccountId);
+        AssertEqual(500.00, t.Amount);
+        AssertEqual(TransactionType.Deposit, t.TransactionType);
+        AssertEqual(1, t.Timestamp);
+        AssertEqual("Salary", t.Description);
+        AssertEqual("SRC_A", t.Source);
+    }
+ 
+    static void TestAccountSummary()
+    {
+        var system = new ImportSystem();
+        system.AddTransaction(new Transaction("t001", 101, 500.00, TransactionType.Deposit,    1, "Salary",        "SRC_A"));
+        system.AddTransaction(new Transaction("t002", 101, 300.00, TransactionType.Deposit,    2, "Refund",        "SRC_A"));
+       system.AddTransaction(new Transaction("t003", 101, 150.00, TransactionType.Withdrawal, 3, "ATM",           "SRC_A"));
+        system.AddTransaction(new Transaction("t004", 101,  50.00, TransactionType.Fee,        4, "Service fee",   "SRC_A"));
+        system.AddTransaction(new Transaction("t005", 101, 200.00, TransactionType.Transfer,   5, "Wire out",      "SRC_A"));
+        system.AddTransaction(new Transaction("t006", 101,  20.00, TransactionType.Interest,   6, "Interest paid", "SRC_A"));
+        system.AddTransaction(new Transaction("t007", 202, 100.00, TransactionType.Deposit,    7, "Deposit",       "SRC_A"));
+        system.AddTransaction(new Transaction("t008", 202,  30.00, TransactionType.Withdrawal, 8, "Withdrawal",    "SRC_A"));
+ 
+        var summary101 = system.GetAccountSummary(101);
+        AssertEqual(820.00, (double)summary101["total_credits"], 0.01);
+        AssertEqual(400.00, (double)summary101["total_debits"], 0.01);
+        AssertEqual(420.00, (double)summary101["net_change"], 0.01);
+        AssertEqual(6, (int)summary101["transaction_count"]);
+ 
+        var summary202 = system.GetAccountSummary(202);
+        AssertEqual(100.00, (double)summary202["total_credits"], 0.01);
+        AssertEqual(30.00, (double)summary202["total_debits"], 0.01);
+        AssertEqual(70.00, (double)summary202["net_change"], 0.01);
+        AssertEqual(2, (int)summary202["transaction_count"]);
+    }
+ 
+    public static void Main()
+    {
+        RunTest("TestTransaction", TestTransaction);
+        RunTest("TestAccountSummary", TestAccountSummary);
+ 
+        if (failures.Count == 0)
+            Console.WriteLine("All tests passed successfully.");
+    }
+}
+
+
+        },
+       { 
+           id: 322, 
+           title: "Q32 : Bank Imported Transaction Manager- Add new methods", 
+           description: ` 
+/*
+We are building a program to manage a bank's imported transactions. The system tracks transactions from multiple sources (partner institutions, customer statement uploads, legacy migrations), each belonging to an account. The program allows staff to import transactions, query per-account summaries, and reconcile activity across sources.
+ 
+Definitions:
+* A "transaction" is an object that represents a single financial event. It has properties for the transaction ID, account ID, amount (always positive), transaction type, timestamp (day number since a reference point), description, and source.
+* An "import system" is a class used for managing all imported transactions for the bank.
+* A "credit" is a transaction type that increases the account balance. Deposit and Interest are credits.
+* A "debit" is a transaction type that decreases the account balance. Withdrawal, Fee, and Transfer are debits.
+* NetChange represents the net movement in an account's balance across all its transactions. It is positive if credits exceed debits, and negative if debits exceed credits.
+ 
+As transactions are imported, the system needs to record each one and update the account's running balance based on transaction direction (credits add, debits subtract). The system also needs to report activity summaries broken down by transaction type.
+ 
+Definitions (in addition to those from Q1):
+- Balances is a mapping on ImportSystem from each accountId to its current running balance. New accounts start at $0 before their first transaction.
+ 
+Add three things to the system:
+ 
+2-1) Extend the ImportSystem class so it maintains a Balances attribute — a mapping from accountId to running balance, initially empty.
+ 
+2-2) Change AddTransaction(transaction) so that, in addition to appending the given Transaction, it also updates the account's balance based on the transaction's direction. Credits (Deposit, Interest) add the amount; debits (Withdrawal, Fee, Transfer) subtract it. If the account is new (not yet in Balances), initialize it to $0 before applying the change.
+ 
+2-3) Implement GetTypeSummary() that returns a mapping from transaction type name (a string, uppercase, matching the enum name exactly — for example "DEPOSIT") to an inner mapping with keys "count" (integer) and "total_amount" (double). Aggregate across all accounts. Only include types that have at least one transaction; omit types that have none.
+ 
+The TestAddTransaction and TestGetTypeSummary tests are provided.
+*/
+`, 
+            starterCode: ` 
+using System; 
+using System.Collections.Generic; 
+using System.Collections; 
+using System.Linq; 
+using System.Runtime.CompilerServices; 
+  
+enum TransactionType 
+{ 
+    Deposit = 1, 
+    Withdrawal = 2, 
+    Transfer = 3, 
+    Fee = 4, 
+    Interest = 5, 
+} 
+  
+class Transaction 
+{ 
+    public string TransactionId { get; } 
+    public int AccountId { get; } 
+    public double Amount { get; } 
+    public TransactionType TransactionType { get; } 
+    public int Timestamp { get; } 
+    public string Description { get; } 
+    public string Source { get; } 
+  
+    public Transaction(string transactionId, int accountId, double amount, 
+                       TransactionType transactionType, int timestamp, 
+                       string description, string source) 
+    { 
+        TransactionId = transactionId; 
+        AccountId = accountId; 
+        Amount = amount; 
+        TransactionType = transactionType; 
+        Timestamp = timestamp; 
+        Description = description; 
+        Source = source; 
+    } 
+  
+    public override bool Equals(object? other) => 
+        other is Transaction t 
+        && TransactionId == t.TransactionId 
+        && AccountId == t.AccountId 
+        && Amount == t.Amount 
+        && TransactionType == t.TransactionType 
+        && Timestamp == t.Timestamp 
+        && Description == t.Description 
+        && Source == t.Source; 
+  
+    public override int GetHashCode() => 
+        HashCode.Combine(TransactionId, AccountId, Amount, TransactionType, Timestamp, Description, Source); 
+  
+    public override string ToString() => 
+        $"Transaction ID: {TransactionId}, Account: {AccountId}, " + 
+        $"Amount: {Amount}, Type: {TransactionType}, " + 
+        $"Timestamp: {Timestamp}, Description: {Description}, " + 
+        $"Source: {Source}"; 
+} 
+  
+class ImportSystem 
+{ 
+    public readonly List<Transaction> Transactions = new(); 
+    //TO DO - Maintain a Balances mapping from accountId to running balance
+    public Dictionary<int,double> Balances{get;}= new();
+
+    public void AddTransaction(Transaction transaction)
+    {
+        Transactions.Add(transaction);  
+       //TO DO-  Change AddTransaction(transaction) so that, in addition to appending the given Transaction, it also updates the account's balance based on the transaction's direction. Credits (Deposit, Interest) add the amount; debits (Withdrawal, Fee, Transfer) subtract it. If the account is new (not yet in Balances), initialize it to $0 before applying the change.
+    }
+  
+   public Dictionary<string, object> GetAccountSummary(int accountId) 
+    { 
+        double totalCredits = 0; 
+        double totalDebits = 0; 
+        int transactionCount = 0; 
+        foreach (var t in Transactions) 
+        { 
+            if (t.AccountId != accountId) continue; 
+            transactionCount++; 
+            if (t.TransactionType == TransactionType.Deposit 
+                    || t.TransactionType == TransactionType.Interest) 
+            { 
+                totalCredits += t.Amount; 
+            } 
+            else if (t.TransactionType == TransactionType.Withdrawal 
+                    || t.TransactionType == TransactionType.Fee
+                    ||t.TransactionType==TransactionType.Transfer) 
+            { 
+                totalDebits += t.Amount; 
+            } 
+        } 
+  
+        double netChange = totalCredits - totalDebits; 
+  
+        return new Dictionary<string, object> 
+        { 
+            { "total_credits", totalCredits }, 
+            { "total_debits", totalDebits }, 
+            { "net_change", netChange }, 
+            { "transaction_count", transactionCount }, 
+        }; 
+    } 
+
+    //TODO :Implement GetTypeSummary()
+    public Dictionary<string,Dictionary<string,object>> GetTypeSummary()
+    {
+    throw new NotImplementedException();
+    } 
+} 
+  
+public class Program 
+{ 
+    static readonly List<string> failures = new List<string>(); 
+  
+    static void AssertEqual<T>(T expected, T actual, 
+        [CallerMemberName] string member = "", 
+        [CallerLineNumber] int line = 0) 
+    { 
+        if (EqualityComparer<T>.Default.Equals(expected, actual)) return; 
+        RecordFailure(member, line, FormatValue(expected), FormatValue(actual)); 
+    } 
+  
+    static void AssertEqual(double expected, double actual, double tolerance, 
+        [CallerMemberName] string member = "", 
+        [CallerLineNumber] int line = 0) 
+    { 
+        if (Math.Abs(expected - actual) <= tolerance) return; 
+        RecordFailure(member, line, FormatValue(expected), FormatValue(actual)); 
+    } 
+  
+    static void AssertDictEqual<TKey, TValue>(IDictionary<TKey, TValue> expected, IDictionary<TKey, TValue> actual, 
+        [CallerMemberName] string member = "", 
+        [CallerLineNumber] int line = 0) 
+    { 
+        bool equal = expected.Count == actual.Count 
+            && expected.All(entry => actual.TryGetValue(entry.Key, out var value) 
+                                     && EqualityComparer<TValue>.Default.Equals(entry.Value, value)); 
+        if (equal) return; 
+        RecordFailure(member, line, FormatDict(expected), FormatDict(actual)); 
+    } 
+  
+    static void RecordFailure(string member, int line, string expected, string actual) 
+    { 
+        failures.Add($"[Line {line}] Expected: {expected}, Actual: {actual}"); 
+    } 
+  
+    static string FormatValue(object? value) 
+    { 
+        if (value == null) return "null"; 
+        if (value is string) return $"\"{value}\""; 
+        return value.ToString() ?? "null"; 
+    } 
+  
+    static string FormatDict<TKey, TValue>(IDictionary<TKey, TValue> value) 
+    { 
+        var entries = value.Select(entry => $"{FormatValue(entry.Key)}: {FormatValue(entry.Value)}"); 
+        return "{" + string.Join(", ", entries) + "}"; 
+    } 
+  
+    static string FormatList<T>(IList<T> value) 
+    { 
+        return "[" + string.Join(", ", value.Select(item => FormatValue(item))) + "]"; 
+    } 
+  
+    static void AssertListEqual<T>(IList<T> expected, IList<T> actual, 
+        [CallerMemberName] string member = "", 
+        [CallerLineNumber] int line = 0) 
+    { 
+        bool equal = expected.Count == actual.Count && expected.SequenceEqual(actual); 
+        if (equal) return; 
+        RecordFailure(member, line, FormatList(expected), FormatList(actual)); 
+    } 
+  
+    static void RunTest(string name, Action test) 
+    { 
+        int start = failures.Count; 
+        test(); 
+        if (failures.Count == start) 
+        { 
+            Console.WriteLine($"Passed: {name}"); 
+        } 
+        else 
+        { 
+            Console.WriteLine($"Failed: {name}"); 
+            for (int i = start; i < failures.Count; i++) 
+                Console.WriteLine($"    {failures[i]}"); 
+        } 
+    } 
+  
+    static void TestTransaction() 
+    { 
+        var t = new Transaction( 
+            "t001", 101, 500.00, TransactionType.Deposit, 1, "Salary", "SRC_A"); 
+        AssertEqual("t001", t.TransactionId); 
+        AssertEqual(101, t.AccountId); 
+        AssertEqual(500.00, t.Amount); 
+        AssertEqual(TransactionType.Deposit, t.TransactionType); 
+        AssertEqual(1, t.Timestamp); 
+        AssertEqual("Salary", t.Description); 
+        AssertEqual("SRC_A", t.Source); 
+    } 
+  
+    static void TestAccountSummary() 
+    { 
+        var system = new ImportSystem(); 
+        system.AddTransaction(new Transaction("t001", 101, 500.00, TransactionType.Deposit,    1, "Salary",        "SRC_A")); 
+        system.AddTransaction(new Transaction("t002", 101, 300.00, TransactionType.Deposit,    2, "Refund",        "SRC_A")); 
+       system.AddTransaction(new Transaction("t003", 101, 150.00, TransactionType.Withdrawal, 3, "ATM",           "SRC_A")); 
+        system.AddTransaction(new Transaction("t004", 101,  50.00, TransactionType.Fee,        4, "Service fee",   "SRC_A")); 
+        system.AddTransaction(new Transaction("t005", 101, 200.00, TransactionType.Transfer,   5, "Wire out",      "SRC_A")); 
+        system.AddTransaction(new Transaction("t006", 101,  20.00, TransactionType.Interest,   6, "Interest paid", "SRC_A")); 
+        system.AddTransaction(new Transaction("t007", 202, 100.00, TransactionType.Deposit,    7, "Deposit",       "SRC_A")); 
+        system.AddTransaction(new Transaction("t008", 202,  30.00, TransactionType.Withdrawal, 8, "Withdrawal",    "SRC_A")); 
+  
+        var summary101 = system.GetAccountSummary(101); 
+        AssertEqual(820.00, (double)summary101["total_credits"], 0.01); 
+        AssertEqual(400.00, (double)summary101["total_debits"], 0.01); 
+        AssertEqual(420.00, (double)summary101["net_change"], 0.01); 
+        AssertEqual(6, (int)summary101["transaction_count"]); 
+  
+        var summary202 = system.GetAccountSummary(202); 
+        AssertEqual(100.00, (double)summary202["total_credits"], 0.01); 
+        AssertEqual(30.00, (double)summary202["total_debits"], 0.01); 
+        AssertEqual(70.00, (double)summary202["net_change"], 0.01); 
+        AssertEqual(2, (int)summary202["transaction_count"]); 
+    } 
+
+    static void TestAddTransaction()
+ 
+    {
+        var system = new ImportSystem();
+         AssertDictEqual(new Dictionary<int, double>(), system.Balances);
+  
+         system.AddTransaction(new Transaction("t001", 101, 500.00, TransactionType.Deposit, 1, "Salary", "SRC_A"));
+         AssertEqual(1, system.Transactions.Count);
+         AssertEqual(500.00, system.Balances[101], 0.001);
+  
+         system.AddTransaction(new Transaction("t002", 101, 150.00, TransactionType.Withdrawal, 2, "ATM", "SRC_A"));
+         AssertEqual(2, system.Transactions.Count);
+         AssertEqual(350.00, system.Balances[101], 0.001);
+  
+         system.AddTransaction(new Transaction("t003", 101, 50.00, TransactionType.Fee, 3, "Service fee", "SRC_A"));
+         AssertEqual(3, system.Transactions.Count);
+         AssertEqual(300.00, system.Balances[101], 0.001);
+  
+         system.AddTransaction(new Transaction("t004", 101, 20.00, TransactionType.Interest, 4, "Interest paid", "SRC_A"));
+         AssertEqual(4, system.Transactions.Count);
+         AssertEqual(320.00, system.Balances[101], 0.001);
+  
+         system.AddTransaction(new Transaction("t005", 202, 200.00, TransactionType.Deposit, 5, "Deposit", "SRC_A"));
+         AssertEqual(5, system.Transactions.Count);
+         AssertEqual(200.00, system.Balances[202], 0.001);
+         AssertEqual(320.00, system.Balances[101], 0.001);
+  
+         system.AddTransaction(new Transaction("t006", 202, 50.00, TransactionType.Transfer, 6, "Wire", "SRC_A"));
+         AssertEqual(6, system.Transactions.Count);
+         AssertEqual(150.00, system.Balances[202], 0.001);
+  
+         system.AddTransaction(new Transaction("t007", 303, 40.00, TransactionType.Fee, 7, "Setup fee", "SRC_A"));
+         AssertEqual(7, system.Transactions.Count);
+         AssertEqual(-40.00, system.Balances[303], 0.001);
+     }
+    static void TestGetTypeSummary()
+
+   {
+
+       var system = new ImportSystem();
+
+        system.AddTransaction(new Transaction("t001", 101, 500.00, TransactionType.Deposit,    1, "Salary",       "SRC_A"));
+        system.AddTransaction(new Transaction("t002", 101, 300.00, TransactionType.Deposit,    2, "Refund",       "SRC_A"));
+        system.AddTransaction(new Transaction("t003", 202, 800.00, TransactionType.Deposit,    3, "Big deposit",  "SRC_A"));
+        system.AddTransaction(new Transaction("t004", 101, 150.00, TransactionType.Withdrawal, 4, "ATM",          "SRC_A"));
+        system.AddTransaction(new Transaction("t005", 202,  50.00, TransactionType.Withdrawal, 5, "ATM",          "SRC_A"));
+        system.AddTransaction(new Transaction("t006", 101,  50.00, TransactionType.Fee,        6, "Service fee",  "SRC_A"));
+        system.AddTransaction(new Transaction("t007", 202, 200.00, TransactionType.Transfer,   7, "Wire",         "SRC_A"));
+        system.AddTransaction(new Transaction("t008", 101,  20.00, TransactionType.Interest,   8, "Interest",     "SRC_A"));
+ 
+/* Add new tests*/
+
+
+    public static void Main() 
+    { 
+        RunTest("TestTransaction", TestTransaction); 
+        RunTest("TestAccountSummary", TestAccountSummary); 
+        RunTest("TestAddTransaction", TestAddTransaction);
+        RunTest("TestGetTypeSummary", TestGetTypeSummary);
+  
+        if (failures.Count == 0) 
+            Console.WriteLine("All tests passed successfully."); 
+    } 
+}  
+`, 
+            hints: [ 
+                "Use a dictionary for tracking balances", 
+                "After adding transaction to Transactions , check whether Balances already contains AccountId,else initialize to 0 and then add/subtract amount." ,
+                "Group transactions across all accounts and calculate the total."
+            ], 
+            solution: ` 
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.CompilerServices;
+
+enum TransactionType
+{
+    Deposit = 1,
+    Withdrawal = 2,
+    Transfer = 3,
+    Fee = 4,
+    Interest = 5,
+}
+
+class Transaction
+{
+    public string TransactionId { get; }
+    public int AccountId { get; }
+    public double Amount { get; }
+    public TransactionType TransactionType { get; }
+    public int Timestamp { get; }
+    public string Description { get; }
+    public string Source { get; }
+
+    public Transaction(
+        string transactionId,
+        int accountId,
+        double amount,
+        TransactionType transactionType,
+        int timestamp,
+        string description,
+        string source)
+    {
+        TransactionId = transactionId;
+        AccountId = accountId;
+        Amount = amount;
+        TransactionType = transactionType;
+        Timestamp = timestamp;
+        Description = description;
+        Source = source;
+    }
+
+    public override bool Equals(object? other) =>
+        other is Transaction t
+        && TransactionId == t.TransactionId
+        && AccountId == t.AccountId
+        && Amount == t.Amount
+        && TransactionType == t.TransactionType
+        && Timestamp == t.Timestamp
+        && Description == t.Description
+        && Source == t.Source;
+
+    public override int GetHashCode() =>
+        HashCode.Combine(TransactionId, AccountId, Amount, TransactionType, Timestamp, Description, Source);
+
+    public override string ToString() =>
+        $"Transaction ID: {TransactionId}, Account: {AccountId}, " +
+        $"Amount: {Amount}, Type: {TransactionType}, " +
+        $"Timestamp: {Timestamp}, Description: {Description}, " +
+        $"Source: {Source}";
+}
+
+class ImportSystem
+{
+    public readonly List<Transaction> Transactions = new();
+
+    // Task 2-1: Mapping from accountId to running balance, initially empty
+    public Dictionary<int, double> Balances { get; } = new();
+
+    // Task 2-2: Append transaction and update running balance for the account
+    public void AddTransaction(Transaction transaction)
+    {
+        Transactions.Add(transaction);
+
+        if (!Balances.ContainsKey(transaction.AccountId))
+        {
+            Balances[transaction.AccountId] = 0.0;
+        }
+
+        if (transaction.TransactionType == TransactionType.Deposit
+            || transaction.TransactionType == TransactionType.Interest)
+        {
+            Balances[transaction.AccountId] += transaction.Amount;
+        }
+        else if (transaction.TransactionType == TransactionType.Withdrawal
+            || transaction.TransactionType == TransactionType.Fee
+            || transaction.TransactionType == TransactionType.Transfer)
+        {
+            Balances[transaction.AccountId] -= transaction.Amount;
+        }
+    }
+
+    public Dictionary<string, object> GetAccountSummary(int accountId)
+    {
+        double totalCredits = 0;
+        double totalDebits = 0;
+        int transactionCount = 0;
+
+        foreach (var t in Transactions)
+        {
+            if (t.AccountId != accountId) continue;
+            transactionCount++;
+
+            if (t.TransactionType == TransactionType.Deposit
+                || t.TransactionType == TransactionType.Interest)
+            {
+                totalCredits += t.Amount;
+            }
+            else if (t.TransactionType == TransactionType.Withdrawal
+                || t.TransactionType == TransactionType.Fee
+                || t.TransactionType == TransactionType.Transfer)
+            {
+                totalDebits += t.Amount;
+            }
+        }
+
+        double netChange = totalCredits - totalDebits;
+
+        return new Dictionary<string, object>
+        {
+            { "total_credits", totalCredits },
+            { "total_debits", totalDebits },
+            { "net_change", netChange },
+            { "transaction_count", transactionCount },
+        };
+    }
+
+    // Task 2-3: Aggregate count and total_amount by uppercase transaction type across all accounts
+    public Dictionary<string, Dictionary<string, object>> GetTypeSummary()
+    {
+        var grouped = Transactions
+            .GroupBy(t => t.TransactionType)
+            .OrderBy(g => (int)g.Key);
+
+        var result = new Dictionary<string, Dictionary<string, object>>();
+
+        foreach (var group in grouped)
+        {
+            int count = group.Count();
+            if (count == 0) continue;
+
+            double totalAmount = group.Sum(t => t.Amount);
+            string typeName = group.Key.ToString().ToUpperInvariant();
+
+            result[typeName] = new Dictionary<string, object>
+            {
+                { "count", count },
+                { "total_amount", totalAmount },
+            };
+        }
+
+        return result;
+    }
+}
+
+public class Program
+{
+    static readonly List<string> failures = new List<string>();
+
+    static void AssertEqual<T>(
+        T expected,
+        T actual,
+        [CallerMemberName] string member = "",
+        [CallerLineNumber] int line = 0)
+    {
+        if (EqualityComparer<T>.Default.Equals(expected, actual)) return;
+        RecordFailure(member, line, FormatValue(expected), FormatValue(actual));
+    }
+
+    static void AssertEqual(
+        double expected,
+        double actual,
+        double tolerance,
+        [CallerMemberName] string member = "",
+        [CallerLineNumber] int line = 0)
+    {
+        if (Math.Abs(expected - actual) <= tolerance) return;
+        RecordFailure(member, line, FormatValue(expected), FormatValue(actual));
+    }
+
+    static void AssertDictEqual<TKey, TValue>(
+        IDictionary<TKey, TValue> expected,
+        IDictionary<TKey, TValue> actual,
+        [CallerMemberName] string member = "",
+        [CallerLineNumber] int line = 0)
+    {
+        bool equal = expected.Count == actual.Count
+            && expected.All(entry => actual.TryGetValue(entry.Key, out var value)
+                && EqualityComparer<TValue>.Default.Equals(entry.Value, value));
+        if (equal) return;
+        RecordFailure(member, line, FormatDict(expected), FormatDict(actual));
+    }
+
+    static void RecordFailure(string member, int line, string expected, string actual)
+    {
+        failures.Add($"[Line {line}] Expected: {expected}, Actual: {actual}");
+    }
+
+    static string FormatValue(object? value)
+    {
+        if (value == null) return "null";
+        if (value is string) return $"\"{value}\"";
+        return value.ToString() ?? "null";
+    }
+
+    static string FormatDict<TKey, TValue>(IDictionary<TKey, TValue> value)
+    {
+        var entries = value.Select(entry => $"{FormatValue(entry.Key)}: {FormatValue(entry.Value)}");
+        return "{" + string.Join(", ", entries) + "}";
+    }
+
+    static string FormatList<T>(IList<T> value)
+    {
+        return "[" + string.Join(", ", value.Select(item => FormatValue(item))) + "]";
+    }
+
+    static void AssertListEqual<T>(
+        IList<T> expected,
+        IList<T> actual,
+        [CallerMemberName] string member = "",
+        [CallerLineNumber] int line = 0)
+    {
+        bool equal = expected.Count == actual.Count && expected.SequenceEqual(actual);
+        if (equal) return;
+        RecordFailure(member, line, FormatList(expected), FormatList(actual));
+    }
+
+    static void RunTest(string name, Action test)
+    {
+        int start = failures.Count;
+        test();
+        if (failures.Count == start)
+        {
+            Console.WriteLine($"Passed: {name}");
+        }
+        else
+        {
+            Console.WriteLine($"Failed: {name}");
+            for (int i = start; i < failures.Count; i++)
+                Console.WriteLine($"  {failures[i]}");
+        }
+    }
+
+    static void TestTransaction()
+    {
+        var t = new Transaction(
+            "t001", 101, 500.00, TransactionType.Deposit, 1, "Salary", "SRC_A");
+        AssertEqual("t001", t.TransactionId);
+        AssertEqual(101, t.AccountId);
+        AssertEqual(500.00, t.Amount);
+        AssertEqual(TransactionType.Deposit, t.TransactionType);
+        AssertEqual(1, t.Timestamp);
+        AssertEqual("Salary", t.Description);
+        AssertEqual("SRC_A", t.Source);
+    }
+
+    static void TestAccountSummary()
+    {
+        var system = new ImportSystem();
+        system.AddTransaction(new Transaction("t001", 101, 500.00, TransactionType.Deposit, 1, "Salary", "SRC_A"));
+        system.AddTransaction(new Transaction("t002", 101, 300.00, TransactionType.Deposit, 2, "Refund", "SRC_A"));
+        system.AddTransaction(new Transaction("t003", 101, 150.00, TransactionType.Withdrawal, 3, "ATM", "SRC_A"));
+        system.AddTransaction(new Transaction("t004", 101, 50.00, TransactionType.Fee, 4, "Service fee", "SRC_A"));
+        system.AddTransaction(new Transaction("t005", 101, 200.00, TransactionType.Transfer, 5, "Wire out", "SRC_A"));
+        system.AddTransaction(new Transaction("t006", 101, 20.00, TransactionType.Interest, 6, "Interest paid", "SRC_A"));
+        system.AddTransaction(new Transaction("t007", 202, 100.00, TransactionType.Deposit, 7, "Deposit", "SRC_A"));
+        system.AddTransaction(new Transaction("t008", 202, 30.00, TransactionType.Withdrawal, 8, "Withdrawal", "SRC_A"));
+
+        var summary101 = system.GetAccountSummary(101);
+        AssertEqual(820.00, (double)summary101["total_credits"], 0.01);
+        AssertEqual(400.00, (double)summary101["total_debits"], 0.01);
+        AssertEqual(420.00, (double)summary101["net_change"], 0.01);
+        AssertEqual(6, (int)summary101["transaction_count"]);
+
+        var summary202 = system.GetAccountSummary(202);
+        AssertEqual(100.00, (double)summary202["total_credits"], 0.01);
+        AssertEqual(30.00, (double)summary202["total_debits"], 0.01);
+        AssertEqual(70.00, (double)summary202["net_change"], 0.01);
+        AssertEqual(2, (int)summary202["transaction_count"]);
+    }
+
+    static void TestAddTransaction()
+    {
+        var system = new ImportSystem();
+        AssertDictEqual(new Dictionary<int, double>(), system.Balances);
+
+        system.AddTransaction(new Transaction("t001", 101, 500.00, TransactionType.Deposit, 1, "Salary", "SRC_A"));
+        AssertEqual(1, system.Transactions.Count);
+        AssertEqual(500.00, system.Balances[101], 0.001);
+
+        system.AddTransaction(new Transaction("t002", 101, 150.00, TransactionType.Withdrawal, 2, "ATM", "SRC_A"));
+        AssertEqual(2, system.Transactions.Count);
+        AssertEqual(350.00, system.Balances[101], 0.001);
+
+        system.AddTransaction(new Transaction("t003", 101, 50.00, TransactionType.Fee, 3, "Service fee", "SRC_A"));
+        AssertEqual(3, system.Transactions.Count);
+        AssertEqual(300.00, system.Balances[101], 0.001);
+
+        system.AddTransaction(new Transaction("t004", 101, 20.00, TransactionType.Interest, 4, "Interest paid", "SRC_A"));
+        AssertEqual(4, system.Transactions.Count);
+        AssertEqual(320.00, system.Balances[101], 0.001);
+
+        system.AddTransaction(new Transaction("t005", 202, 200.00, TransactionType.Deposit, 5, "Deposit", "SRC_A"));
+        AssertEqual(5, system.Transactions.Count);
+        AssertEqual(200.00, system.Balances[202], 0.001);
+        AssertEqual(320.00, system.Balances[101], 0.001);
+
+        system.AddTransaction(new Transaction("t006", 202, 50.00, TransactionType.Transfer, 6, "Wire", "SRC_A"));
+        AssertEqual(6, system.Transactions.Count);
+        AssertEqual(150.00, system.Balances[202], 0.001);
+
+        system.AddTransaction(new Transaction("t007", 303, 40.00, TransactionType.Fee, 7, "Setup fee", "SRC_A"));
+        AssertEqual(7, system.Transactions.Count);
+        AssertEqual(-40.00, system.Balances[303], 0.001);
+    }
+
+    static void TestGetTypeSummary()
+    {
+        var emptySystem = new ImportSystem();
+        AssertEqual(0, emptySystem.GetTypeSummary().Count);
+
+        var system = new ImportSystem();
+        system.AddTransaction(new Transaction("t001", 101, 500.00, TransactionType.Deposit, 1, "Salary", "SRC_A"));
+        system.AddTransaction(new Transaction("t002", 101, 300.00, TransactionType.Deposit, 2, "Refund", "SRC_A"));
+        system.AddTransaction(new Transaction("t003", 202, 800.00, TransactionType.Deposit, 3, "Big deposit", "SRC_A"));
+        system.AddTransaction(new Transaction("t004", 101, 150.00, TransactionType.Withdrawal, 4, "ATM", "SRC_A"));
+        system.AddTransaction(new Transaction("t005", 202, 50.00, TransactionType.Withdrawal, 5, "ATM", "SRC_A"));
+
+        var summary = system.GetTypeSummary();
+
+        AssertEqual(2, summary.Count);
+        AssertEqual(false, summary.ContainsKey("TRANSFER"));
+        AssertEqual(false, summary.ContainsKey("FEE"));
+        AssertEqual(false, summary.ContainsKey("INTEREST"));
+
+        AssertEqual(true, summary.ContainsKey("DEPOSIT"));
+        AssertEqual(3, (int)summary["DEPOSIT"]["count"]);
+        AssertEqual(1600.00, (double)summary["DEPOSIT"]["total_amount"], 0.001);
+
+        AssertEqual(true, summary.ContainsKey("WITHDRAWAL"));
+        AssertEqual(2, (int)summary["WITHDRAWAL"]["count"]);
+        AssertEqual(200.00, (double)summary["WITHDRAWAL"]["total_amount"], 0.001);
+    }
+
+    public static void Main()
+    {
+        RunTest(nameof(TestTransaction), TestTransaction);
+        RunTest(nameof(TestAccountSummary), TestAccountSummary);
+        RunTest(nameof(TestAddTransaction), TestAddTransaction);
+        RunTest(nameof(TestGetTypeSummary), TestGetTypeSummary);
+    }
+}
+` 
+        } ,
+         { 
+            id: 323, 
+            title: "Q33 : Online Gaming Platform- Add new methods", 
+            description: `
+             We are building the back-end for an online gaming platform. The system tracks
+ players and their match history. Each match result records the outcome from
+that player's perspective.
+ Definitions:
+ * A "player" has: PlayerId, Username.
+* A "match result" has: PlayerId, OpponentId, Outcome, Score, Timestamp.
+ * Outcome is one of: WIN, LOSS, DRAW.
+ * "GameManager" manages players and match results and provides player statistics.
+
+ We are extending the platform to support recording match results
+and computing per-player score statistics.
+ Each MatchResult represents one player's experience of a single match:
+ - PlayerId : the player this record belongs to
+ - OpponentId : the opponent in that match
+ - Outcome : one of WIN, LOSS, DRAW
+ - Score : the player's score in that match
+ - Timestamp : when the match was played
+To implement these changes, we need to add two functions to the GameManader class:
+.1) The AddMatchResult function should be used to store a match result.
+Only the PlayerId is validated: if it does not refer to a known player in GameManager, the match result should be ignored. A match result with a known PlayerId must still be stored even when the OpponentId does not refer to a known player.
+2.2) The GetAverageScoreByOutcome function should return a dictionary mapping each outcome (WIN, LOSS, DRAW) to the player's average score for that outcome. Only outcomes the player has at least one result for should appear in the dictionary. If the player has no match results at all, return an empty dictionary.
+ To assist you in testing these new fgnctions, we have provided the
+ TestAddMatchResult and TestGetAverageScoreByOutcome tests.
+ */
+`, 
+            starterCode: ` 
+            using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Diagnostics;
+
+/*
+We are building the back-end for an online gaming platform. The system tracks
+players and their match history. Each match result records the outcome from
+that player's perspective.
+Definitions:
+* A "player" has: PlayerId, Username.
+* A "match result" has: PlayerId, OpponentId, Outcome, Score, Timestamp.
+* Outcome is one of: WIN, LOSS, DRAW.
+* "GameManager" manages players and match results and provides player statistics.
+
+To begin with, we present you with two tasks:
+1-1) Read through and understand the code below. Feel free to run it.
+1-2) The test for GameManager is not passing due to a bug in the code.
+Make the necessary changes to GameManager to fix the bug.
+*/
+
+/*
+We are extending the platform to support recording match results
+and computing per-player score statistics.
+Each MatchResult represents one player's experience of a single match:
+- PlayerId: the player this record belongs to
+- OpponentId: the opponent in that match
+- Outcome: one of WIN, LOSS, DRAW
+- Score: the player's score in that match
+- Timestamp: when the match was played.
+
+To implement these changes, we need to add two functions to the GameManager class:
+1) The AddMatchResult function should be used to store a match result.
+Only the PlayerId is validated; if it does not refer to a known player in GameManager, the match result should be ignored. A match result with a known PlayerId must still be stored even when the OpponentId does not refer to a known player.
+2) The GetAverageScoreByOutcome function should return a dictionary mapping each outcome (WIN, LOSS, DRAW) to the player's average score for that outcome. Only outcomes the player has at least one result for should appear in the dictionary. If the player has no match results at all, return an empty dictionary.
+
+To assist you in testing these new functions, we have provided the
+TestAddMatchResult and TestGetAverageScoreByOutcome tests.
+*/
+
+public enum Outcome { WIN, LOSS, DRAW }
+
+public class Player
+{
+    public int PlayerId;
+    public string Username;
+
+    public Player(int playerId, string username)
+    {
+        PlayerId = playerId;
+        Username = username;
+    }
+}
+
+public class MatchResult
+{
+    public int PlayerId;
+    public int OpponentId;
+    public Outcome Outcome;
+    public int Score;
+    public int Timestamp;
+
+    public MatchResult(int playerId, int opponentId, Outcome outcome, int score, int timestamp)
+    {
+        PlayerId = playerId;
+        OpponentId = opponentId;
+        Outcome = outcome;
+        Score = score;
+        Timestamp = timestamp;
+    }
+}
+
+public class PlayerStats
+{
+    public int TotalMatches;
+    public int Wins;
+    public double WinRate;
+
+    public PlayerStats(int totalMatches, int wins, double winRate)
+    {
+        TotalMatches = totalMatches;
+        Wins = wins;
+        WinRate = winRate;
+    }
+}
+
+public class GameManager
+{
+    public Dictionary<int, Player> Players = new Dictionary<int, Player>();
+    public List<MatchResult> MatchResults = new List<MatchResult>();
+
+    public void AddPlayer(Player player)
+    {
+        Players[player.PlayerId]=player;
+    }
+
+    public void AddMatchResult(MatchResult matchResult)
+    {
+        // TODO 
+    }
+
+    public Dictionary<Outcome, double> GetAverageScoreByOutcome(int playerId)
+    {
+        // TODO (Extension 2): return dictionary mapping Outcome to average Score
+        return new Dictionary<Outcome, double>();
+    }
+
+    public PlayerStats GetPlayerStatistics(int playerId)
+    {
+        var playerMatches = MatchResults.Where(m => m.PlayerId == playerId).ToList();
+        int totalMatches = playerMatches.Count;
+        int wins = playerMatches.Count(m => m.Outcome == Outcome.WIN);
+        double winRate = totalMatches > 0 ? (double)wins / totalMatches : 0.0;
+        return new PlayerStats(totalMatches, wins, winRate);
+    }
+}
+
+public class Solution
+{
+    public static void Main(string[] args)
+    {
+        TestGetPlayerStatistics();
+        TestAddMatchResult();
+        TestGetAverageScoreByOutcome();
+        Console.WriteLine("All tests passed!");
+    }
+
+    public static void TestGetPlayerStatistics()
+    {
+        Console.WriteLine("Running TestGetPlayerStatistics");
+        var gm = new GameManager();
+        gm.AddPlayer(new Player(1, "player1"));
+        gm.MatchResults.Add(new MatchResult(1, 2, Outcome.WIN, 80, 1000));
+        gm.MatchResults.Add(new MatchResult(1, 2, Outcome.LOSS, 50, 2000));
+        gm.AddPlayer(new Player(2, "player2"));
+        gm.MatchResults.Add(new MatchResult(1, 2, Outcome.DRAW, 60, 3000));
+        gm.MatchResults.Add(new MatchResult(1, 2, Outcome.WIN, 90, 4000));
+
+        var stats = gm.GetPlayerStatistics(1);
+        Debug.Assert(stats.TotalMatches == 4, $"TotalMatches should be 4, was {stats.TotalMatches}");
+        Debug.Assert(stats.Wins == 2, $"Wins should be 2, was {stats.Wins}");
+        Debug.Assert(Math.Abs(stats.WinRate - 0.5) < 1e-4, "WinRate should be 0.5");
+
+        gm.MatchResults.Add(new MatchResult(2, 1, Outcome.DRAW, 60, 1000));
+        gm.MatchResults.Add(new MatchResult(2, 1, Outcome.DRAW, 60, 2000));
+
+        var stats2 = gm.GetPlayerStatistics(2);
+        Debug.Assert(stats2.TotalMatches == 2, $"TotalMatches should be 2, was {stats2.TotalMatches}");
+        Debug.Assert(stats2.Wins == 0, $"Wins should be 0, was {stats2.Wins}");
+        Debug.Assert(Math.Abs(stats2.WinRate - 0.0) < 1e-4, $"WinRate should be 0.0, was {stats2.WinRate}");
+    }
+
+    public static void TestAddMatchResult()
+    {
+        Console.WriteLine("Running TestAddMatchResult");
+        GameManager gm = new GameManager();
+        gm.AddPlayer(new Player(1, "player1"));
+        gm.AddPlayer(new Player(2, "player2"));
+        gm.AddMatchResult(new MatchResult(1, 2, Outcome.WIN, 80, 1000));
+        gm.AddMatchResult(new MatchResult(2, 1, Outcome.LOSS, 50, 1000));
+
+        // unknown player ignored
+        gm.AddMatchResult(new MatchResult(99, 1, Outcome.WIN, 100, 2000));
+        // known player, unregistered opponent -> still stored
+        gm.AddMatchResult(new MatchResult(1, 99, Outcome.WIN, 70, 3000));
+
+        Debug.Assert(gm.MatchResults.Count == 3);
+        Debug.Assert(gm.MatchResults.Select(m => m.PlayerId).SequenceEqual(new[] { 1, 2, 1 }));
+        Debug.Assert(gm.MatchResults.Any(m => m.OpponentId == 99));
+    }
+
+    public static void TestGetAverageScoreByOutcome()
+    {
+        Console.WriteLine("Running TestGetAverageScoreByOutcome");
+        GameManager gm = new GameManager();
+        gm.AddPlayer(new Player(1, "player1"));
+        gm.AddPlayer(new Player(2, "player2"));
+
+        // match 1 - player1 wins
+        gm.AddMatchResult(new MatchResult(1, 2, Outcome.WIN, 80, 1000));
+        gm.AddMatchResult(new MatchResult(2, 1, Outcome.LOSS, 50, 1000));
+
+        // match 2 - player1 wins again
+        gm.AddMatchResult(new MatchResult(1, 2, Outcome.WIN, 91, 2000));
+        gm.AddMatchResult(new MatchResult(2, 1, Outcome.LOSS, 61, 2000));
+
+        // match 3 - draw
+        gm.AddMatchResult(new MatchResult(1, 2, Outcome.DRAW, 70, 3000));
+        gm.AddMatchResult(new MatchResult(2, 1, Outcome.DRAW, 70, 3000));
+
+        // match 4 - another draw
+        gm.AddMatchResult(new MatchResult(1, 2, Outcome.DRAW, 75, 4000));
+        gm.AddMatchResult(new MatchResult(2, 1, Outcome.DRAW, 75, 4000));
+
+        // match 5 - player1 wins a third time
+        gm.AddMatchResult(new MatchResult(1, 2, Outcome.WIN, 54, 5000));
+        gm.AddMatchResult(new MatchResult(2, 1, Outcome.LOSS, 69, 5000));
+
+        Dictionary<Outcome, double> avg1 = gm.GetAverageScoreByOutcome(1);
+        Debug.Assert(Math.Abs(75.0 - avg1[Outcome.WIN]) < 1e-4); // (80+91+54)/3
+        Debug.Assert(Math.Abs(72.5 - avg1[Outcome.DRAW]) < 1e-4); // (70+75)/2
+        Debug.Assert(!avg1.ContainsKey(Outcome.LOSS)); // player1 has no losses
+
+        Dictionary<Outcome, double> avg2 = gm.GetAverageScoreByOutcome(2);
+        Debug.Assert(Math.Abs(60.0 - avg2[Outcome.LOSS]) < 1e-4);
+        Debug.Assert(Math.Abs(72.5 - avg2[Outcome.DRAW]) < 1e-4);
+        Debug.Assert(!avg2.ContainsKey(Outcome.WIN));
+
+        // outcome with exactly one result
+        gm.AddPlayer(new Player(4, "player4"));
+        gm.AddMatchResult(new MatchResult(4, 1, Outcome.WIN, 42, 6000));
+        Dictionary<Outcome, double> avg4 = gm.GetAverageScoreByOutcome(4);
+        Debug.Assert(Math.Abs(42.0 - avg4[Outcome.WIN]) < 1e-4);
+        Debug.Assert(!avg4.ContainsKey(Outcome.LOSS));
+        Debug.Assert(!avg4.ContainsKey(Outcome.DRAW));
+
+        // player with no match results
+        gm.AddPlayer(new Player(3, "player3"));
+        Debug.Assert(gm.GetAverageScoreByOutcome(3).Count == 0);
+    }
+}
+
+        
+`, 
+            hints: [ 
+                "AddPlayer/GetPlayerStats-Guard against division by zero , and cast wins to double when computing winRate.", 
+                "AddMatchResult-Return early if matchResult is null." ,
+                "GetaverageScoreByOutcome- Filter MatchResults by playerId and groupby Outcome."
+            ], 
+            solution: ` 
+            using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Diagnostics;
+
+public enum Outcome { WIN, LOSS, DRAW }
+
+public class Player
+{
+    public int PlayerId;
+    public string Username;
+
+    public Player(int playerId, string username)
+    {
+        PlayerId = playerId;
+        Username = username;
+    }
+}
+
+public class MatchResult
+{
+    public int PlayerId;
+    public int OpponentId;
+    public Outcome Outcome;
+    public int Score;
+    public int Timestamp;
+
+    public MatchResult(int playerId, int opponentId, Outcome outcome, int score, int timestamp)
+    {
+        PlayerId = playerId;
+        OpponentId = opponentId;
+        Outcome = outcome;
+        Score = score;
+        Timestamp = timestamp;
+    }
+}
+
+public class PlayerStats
+{
+    public int TotalMatches;
+    public int Wins;
+    public double WinRate;
+
+    public PlayerStats(int totalMatches, int wins, double winRate)
+    {
+        TotalMatches = totalMatches;
+        Wins = wins;
+        WinRate = winRate;
+    }
+}
+
+public class GameManager
+{
+    public Dictionary<int, Player> Players = new Dictionary<int, Player>();
+    public List<MatchResult> MatchResults = new List<MatchResult>();
+
+    public void AddPlayer(Player player)
+    {
+        if (player == null)
+        {
+            return;
+        }
+
+        Players[player.PlayerId] = player;
+    }
+
+    public void AddMatchResult(MatchResult matchResult)
+    {
+        if (matchResult == null)
+        {
+            return;
+        }
+
+        if (Players.ContainsKey(matchResult.PlayerId))
+        {
+            MatchResults.Add(matchResult);
+        }
+    }
+
+    public Dictionary<Outcome, double> GetAverageScoreByOutcome(int playerId)
+    {
+        var averageScores = new Dictionary<Outcome, double>();
+
+        var playerMatches = MatchResults.Where(m => m.PlayerId == playerId).ToList();
+        var groupedByOutcome = playerMatches.GroupBy(m => m.Outcome);
+
+        foreach (var group in groupedByOutcome)
+        {
+            averageScores[group.Key] = group.Average(m => m.Score);
+        }
+
+        return averageScores;
+    }
+
+    public PlayerStats GetPlayerStatistics(int playerId)
+    {
+        var playerMatches = MatchResults.Where(m => m.PlayerId == playerId).ToList();
+        int totalMatches = playerMatches.Count;
+        int wins = playerMatches.Count(m => m.Outcome == Outcome.WIN);
+        double winRate = totalMatches > 0 ? (double)wins / totalMatches : 0.0;
+
+        return new PlayerStats(totalMatches, wins, winRate);
+    }
+}
+
+public class Solution
+{
+    public static void Main(string[] args)
+    {
+        TestGetPlayerStatistics();
+        TestAddMatchResult();
+        TestGetAverageScoreByOutcome();
+        Console.WriteLine("All tests passed!");
+    }
+
+    public static void TestGetPlayerStatistics()
+    {
+        Console.WriteLine("Running TestGetPlayerStatistics");
+        var gm = new GameManager();
+        gm.AddPlayer(new Player(1, "player1"));
+        gm.MatchResults.Add(new MatchResult(1, 2, Outcome.WIN, 80, 1000));
+        gm.MatchResults.Add(new MatchResult(1, 2, Outcome.LOSS, 50, 2000));
+        gm.AddPlayer(new Player(2, "player2"));
+        gm.MatchResults.Add(new MatchResult(1, 2, Outcome.DRAW, 60, 3000));
+        gm.MatchResults.Add(new MatchResult(1, 2, Outcome.WIN, 90, 4000));
+
+        var stats = gm.GetPlayerStatistics(1);
+        Debug.Assert(stats.TotalMatches == 4, $"TotalMatches should be 4, was {stats.TotalMatches}");
+        Debug.Assert(stats.Wins == 2, $"Wins should be 2, was {stats.Wins}");
+        Debug.Assert(Math.Abs(stats.WinRate - 0.5) < 1e-4, "WinRate should be 0.5");
+
+        gm.MatchResults.Add(new MatchResult(2, 1, Outcome.DRAW, 60, 1000));
+        gm.MatchResults.Add(new MatchResult(2, 1, Outcome.DRAW, 60, 2000));
+
+        var stats2 = gm.GetPlayerStatistics(2);
+        Debug.Assert(stats2.TotalMatches == 2, $"TotalMatches should be 2, was {stats2.TotalMatches}");
+        Debug.Assert(stats2.Wins == 0, $"Wins should be 0, was {stats2.Wins}");
+        Debug.Assert(Math.Abs(stats2.WinRate - 0.0) < 1e-4, $"WinRate should be 0.0, was {stats2.WinRate}");
+    }
+
+    public static void TestAddMatchResult()
+    {
+        Console.WriteLine("Running TestAddMatchResult");
+        GameManager gm = new GameManager();
+        gm.AddPlayer(new Player(1, "player1"));
+        gm.AddPlayer(new Player(2, "player2"));
+        gm.AddMatchResult(new MatchResult(1, 2, Outcome.WIN, 80, 1000));
+        gm.AddMatchResult(new MatchResult(2, 1, Outcome.LOSS, 50, 1000));
+
+        // unknown player ignored
+        gm.AddMatchResult(new MatchResult(99, 1, Outcome.WIN, 100, 2000));
+        // known player, unregistered opponent -> still stored
+        gm.AddMatchResult(new MatchResult(1, 99, Outcome.WIN, 70, 3000));
+
+        Debug.Assert(gm.MatchResults.Count == 3);
+        Debug.Assert(gm.MatchResults.Select(m => m.PlayerId).SequenceEqual(new[] { 1, 2, 1 }));
+        Debug.Assert(gm.MatchResults.Any(m => m.OpponentId == 99));
+    }
+
+    public static void TestGetAverageScoreByOutcome()
+    {
+        Console.WriteLine("Running TestGetAverageScoreByOutcome");
+        GameManager gm = new GameManager();
+        gm.AddPlayer(new Player(1, "player1"));
+        gm.AddPlayer(new Player(2, "player2"));
+
+        // match 1 - player1 wins
+        gm.AddMatchResult(new MatchResult(1, 2, Outcome.WIN, 80, 1000));
+        gm.AddMatchResult(new MatchResult(2, 1, Outcome.LOSS, 50, 1000));
+
+        // match 2 - player1 wins again
+        gm.AddMatchResult(new MatchResult(1, 2, Outcome.WIN, 91, 2000));
+        gm.AddMatchResult(new MatchResult(2, 1, Outcome.LOSS, 61, 2000));
+
+        // match 3 - draw
+        gm.AddMatchResult(new MatchResult(1, 2, Outcome.DRAW, 70, 3000));
+        gm.AddMatchResult(new MatchResult(2, 1, Outcome.DRAW, 70, 3000));
+
+        // match 4 - another draw
+        gm.AddMatchResult(new MatchResult(1, 2, Outcome.DRAW, 75, 4000));
+        gm.AddMatchResult(new MatchResult(2, 1, Outcome.DRAW, 75, 4000));
+
+        // match 5 - player1 wins a third time
+        gm.AddMatchResult(new MatchResult(1, 2, Outcome.WIN, 54, 5000));
+        gm.AddMatchResult(new MatchResult(2, 1, Outcome.LOSS, 69, 5000));
+
+        Dictionary<Outcome, double> avg1 = gm.GetAverageScoreByOutcome(1);
+        Debug.Assert(Math.Abs(75.0 - avg1[Outcome.WIN]) < 1e-4); // (80+91+54)/3
+        Debug.Assert(Math.Abs(72.5 - avg1[Outcome.DRAW]) < 1e-4); // (70+75)/2
+        Debug.Assert(!avg1.ContainsKey(Outcome.LOSS)); // player1 has no losses
+
+        Dictionary<Outcome, double> avg2 = gm.GetAverageScoreByOutcome(2);
+        Debug.Assert(Math.Abs(60.0 - avg2[Outcome.LOSS]) < 1e-4);
+        Debug.Assert(Math.Abs(72.5 - avg2[Outcome.DRAW]) < 1e-4);
+        Debug.Assert(!avg2.ContainsKey(Outcome.WIN));
+
+        // outcome with exactly one result
+        gm.AddPlayer(new Player(4, "player4"));
+        gm.AddMatchResult(new MatchResult(4, 1, Outcome.WIN, 42, 6000));
+        Dictionary<Outcome, double> avg4 = gm.GetAverageScoreByOutcome(4);
+        Debug.Assert(Math.Abs(42.0 - avg4[Outcome.WIN]) < 1e-4);
+        Debug.Assert(!avg4.ContainsKey(Outcome.LOSS));
+        Debug.Assert(!avg4.ContainsKey(Outcome.DRAW));
+
+        // player with no match results
+        gm.AddPlayer(new Player(3, "player3"));
+        Debug.Assert(gm.GetAverageScoreByOutcome(3).Count == 0);
+    }
+}
+
+` 
+        } ,
+        { 
+            id: 324, 
+            title: "Q34 : Connection Session logs at a networking firm", 
+            description: `
+            /*
+At a networking firm, you’re given a list of connection session logs, where each entry is a tuple
+ (clientId, startTime, endTime). Both startTime and endTime are in seconds since epoch. Your task is to determine, for each client,
+  the maximum number of sessions that were handled by the networking firm.
+ 
+Example:
+logs = [
+    ('A', 10, 20), 
+    ('A', 15, 25), 
+    ('A', 20, 30),
+    ('A', 25, 35), 
+    ('B', 5, 15),  
+    ('B', 10, 20), 
+    ('B', 15, 25),
+    ('C', 0, 5),   
+    ('C', 5, 10),  
+    ('C', 10, 15)
+]
+ 
+Return:
+{'A': 3, 'B': 3, 'C': 2}
+ 
+Complexity variables:  
+- `N` = total number of log records (length of logs)
+- `R` = range of times (max(endTime)−min(startTime))
+*/
+`, 
+            starterCode: ` 
+            using System;
+using System.Collections.Generic;
+using System.Linq;
+ 
+public class Session
+{
+    public readonly string clientId;
+    public readonly int startTime;
+    public readonly int endTime;
+ 
+    public Session(string clientId, int startTime, int endTime)
+    {
+        this.clientId = clientId;
+        this.startTime = startTime;
+        this.endTime = endTime;
+    }
+}
+ 
+public class Solution
+{
+    public static Dictionary<string, int> maxConcurrentConnections(List<Session> logs)
+    {
+        
+    }
+ 
+    public class ConnectionTest
+    {
+        public void TestExampleCase()
+        {
+            List<Session> logs = new List<Session>
+            {
+                new Session("A", 10, 20), new Session("A", 15, 25),
+                new Session("A", 20, 30), new Session("A", 25, 35),
+                new Session("B", 5,  15), new Session("B", 10, 20),
+                new Session("B", 15, 25), new Session("C", 0,   5),
+                new Session("C", 5,  10), new Session("C", 10, 15)
+            };
+            Dictionary<string, int> expected = new Dictionary<string, int>
+            {
+                { "A", 3 }, { "B", 3 }, { "C", 2 }
+            };
+            AssertMap(expected, Solution.maxConcurrentConnections(logs), "TestExampleCase");
+        }
+ 
+        // Add new tests here
+ 
+    }
+ 
+    static int _pass = 0, _fail = 0;
+ 
+    static void AssertMap(Dictionary<string, int> expected, Dictionary<string, int> actual, string name)
+    {
+        bool ok = expected.Count == actual.Count;
+        if (ok)
+            foreach (var kv in expected)
+                if (!actual.TryGetValue(kv.Key, out int v) || v != kv.Value) { ok = false; break; }
+        if (ok)
+            foreach (var key in actual.Keys)
+                if (!expected.ContainsKey(key)) { ok = false; break; }
+ 
+        if (ok) { Console.WriteLine($"  PASS  {name}"); _pass++; }
+        else
+        {
+             Console.WriteLine($"  FAIL  {name}");
+             Console.WriteLine($"         expected {{{string.Join(", ", FormatMap(expected))}}}");
+             Console.WriteLine($"         got      {{{string.Join(", ", FormatMap(actual))}}}");
+            _fail++;
+        }
+    }
+ 
+    static IEnumerable<string> FormatMap(Dictionary<string, int> map)
+    {
+        foreach (var kv in map)
+            yield return $"{kv.Key}: {kv.Value}";
+    }
+    
+ 
+    public static int Main(string[] args)
+    {
+        var tests = new ConnectionTest();
+        tests.TestExampleCase();
+ 
+        // Add new test calls here
+ 
+         Console.WriteLine($"\n{_pass} passed, {_fail} failed.");
+        return _fail == 0 ? 0 : 1;
+    }
+}
+        
+`, 
+            hints: [ 
+                "Group by clientId since concurrency is tracked independently per client.", 
+                "Convert each session [startTime, endTime] using sweep-line algorithm." ,
+                "Sweep through the sorted events while maintaining a running sum, recording the maximum value reached for each client."
+            ], 
+            solution: ` 
+            using System;
+using System.Collections.Generic;
+using System.Linq;
+ 
+public class Session
+{
+    public readonly string clientId;
+    public readonly int startTime;
+    public readonly int endTime;
+ 
+    public Session(string clientId, int startTime, int endTime)
+    {
+        this.clientId = clientId;
+        this.startTime = startTime;
+        this.endTime = endTime;
+    }
+}
+ 
+public class Solution
+{
+   public static Dictionary<string, int> maxConcurrentConnections(List<Session> logs)
+    {
+        var result = new Dictionary<string, int>();
+        if (logs == null || logs.Count == 0)
+            return result;
+
+        // Group timeline events (+1 for start, -1 for end) by clientId
+        var clientEvents = new Dictionary<string, List<(int time, int delta)>>();
+
+        foreach (var log in logs)
+        {
+            if (!clientEvents.TryGetValue(log.clientId, out var events))
+            {
+                events = new List<(int time, int delta)>();
+                clientEvents[log.clientId] = events;
+            }
+
+            events.Add((log.startTime, 1));
+            events.Add((log.endTime, -1));
+        }
+
+        // Sweep through events for each client to find peak concurrent sessions
+        foreach (var kvp in clientEvents)
+        {
+            string clientId = kvp.Key;
+            var events = kvp.Value;
+
+            // Sort by time ascending; if timestamps match, process end (-1) before start (+1)
+            // because intervals are half-open [start, end)
+            events.Sort((a, b) => a.time != b.time ? a.time.CompareTo(b.time) : b.delta.CompareTo(a.delta));
+
+            int currentSessions = 0;
+            int maxSessions = 0;
+
+            foreach (var ev in events)
+            {
+                currentSessions += ev.delta;
+                if (currentSessions > maxSessions)
+                {
+                    maxSessions = currentSessions;
+                }
+            }
+
+            result[clientId] = maxSessions;
+        }
+
+        return result;
+    }
+ 
+    public class ConnectionTest
+    {
+        public void TestExampleCase()
+        {
+            List<Session> logs = new List<Session>
+            {
+                new Session("A", 10, 20), new Session("A", 15, 25),
+                new Session("A", 20, 30), new Session("A", 25, 35),
+                new Session("B", 5,  15), new Session("B", 10, 20),
+                new Session("B", 15, 25), new Session("C", 0,   5),
+                new Session("C", 5,  10), new Session("C", 10, 15)
+            };
+            Dictionary<string, int> expected = new Dictionary<string, int>
+            {
+                { "A", 3 }, { "B", 3 }, { "C", 2 }
+            };
+            AssertMap(expected, Solution.maxConcurrentConnections(logs), "TestExampleCase");
+        }
+ 
+        // Add new tests here
+ 
+    }
+ 
+    static int _pass = 0, _fail = 0;
+ 
+    static void AssertMap(Dictionary<string, int> expected, Dictionary<string, int> actual, string name)
+    {
+        bool ok = expected.Count == actual.Count;
+        if (ok)
+            foreach (var kv in expected)
+                if (!actual.TryGetValue(kv.Key, out int v) || v != kv.Value) { ok = false; break; }
+        if (ok)
+            foreach (var key in actual.Keys)
+                if (!expected.ContainsKey(key)) { ok = false; break; }
+ 
+        if (ok) { Console.WriteLine($"  PASS  {name}"); _pass++; }
+        else
+        {
+             Console.WriteLine($"  FAIL  {name}");
+             Console.WriteLine($"         expected {{{string.Join(", ", FormatMap(expected))}}}");
+             Console.WriteLine($"         got      {{{string.Join(", ", FormatMap(actual))}}}");
+            _fail++;
+        }
+    }
+ 
+    static IEnumerable<string> FormatMap(Dictionary<string, int> map)
+    {
+        foreach (var kv in map)
+            yield return $"{kv.Key}: {kv.Value}";
+    }
+    
+ 
+    public static int Main(string[] args)
+    {
+        var tests = new ConnectionTest();
+        tests.TestExampleCase();
+ 
+        // Add new test calls here
+ 
+         Console.WriteLine($"\n{_pass} passed, {_fail} failed.");
+        return _fail == 0 ? 0 : 1;
+    }
+}
+` 
+        } ,
+
+       { 
+            id: 325, 
+            title: "Q35 : Pharmacy System- Cumulative Dosage Calculation", 
+            description: `
+            /*
+The emergency department's pharmacy system logs every medication dose administered to patients throughout a shift. The safety team needs to identify whether any patient's cumulative dose - the total amount administered from one point in the shift to another - ever exceeded a critical threshold, and if so, the earliest time it first did.
+Given a time-ordered dose log for a single patient and a safety threshold, return the earliest start index and end index of the shortest prefix-anchored window whose cumulative dose first meets or exceeds the threshold, and the cumulative dose of that window.
+Each log entry is a tuple (timestamp, dose) where timestamp is in minutes from shaft start and dose is a positive integer in milligrams. The log is delivered in ascending order of timestamp.
+Return (start, end, total) where 'start' is always 0 (cumulative windows are anchored at the first entry), end is the zero-based index of the last entry in the shortest such window, and total is the cumulative dose of that window.
+Example:
+logs = [
+("06:00", 20), # index 0 cumulative: 20
+("06:30", 15), # index 1 cumulative: 35
+("07:00", 30), # index 2 cumulative: 65
+("07:45", 10), # index 3 cumulative: 75
+("08:15", 25), # index 4 cumulative: 100
+]
+threshold = 60
+Prefix sums: [0, 20, 35, 65, 75, 100]
+Smallest end where prefix_sum[end+1] <← 09 =< index
+Output: (0, 2, 65)
+Complexity variables:
+ * n = number of log entries
+*/
+`, 
+            starterCode: ` 
+            using System;
+using System.Collections.Generic;
+
+public class DoseEntry
+{
+    public string timestamp;
+    public int dose;
+
+    public DoseEntry(string timestamp, int dose)
+    {
+        this.timestamp = timestamp;
+        this.dose = dose;
+    }
+}
+
+public class DoseThresholdDetection
+{
+    /// <summary>
+    /// Args:
+    ///   logs: Time-ordered list of (timestamp, dose) entries in ascending order of timestamp.
+    ///   threshold: Cumulative dose in mg at or above which a safety alert fires.
+    /// Returns:
+    ///   int[] { start, end, total } where start is always 0, end is the zero-based index of the
+    ///   last entry in the shortest prefix window whose cumulative dose meets or exceeds the
+    ///   threshold, and total is that cumulative dose.
+    ///   Returns { 0, -1, 0 } for null or empty input, or if no window meets the threshold.
+    /// </summary>
+    public static int[] doseThresholdDetection(List<DoseEntry> logs, int threshold)
+    {
+        // TODO: implement doseThresholdDetection
+        return new int[] { 0, -1, 0 };
+    }
+
+    private static List<DoseEntry> Logs(params object[][] rows)
+    {
+        var list = new List<DoseEntry>();
+        foreach (var row in rows)
+        {
+            list.Add(new DoseEntry((string)row[0], (int)row[1]));
+        }
+        return list;
+    }
+
+    public class TestDoseThresholdDetection
+    {
+        public void TestProvidedExample()
+        {
+            List<DoseEntry> logs = Logs(
+                new object[] { "06:00", 20 },
+                new object[] { "06:30", 15 },
+                new object[] { "07:00", 30 },
+                new object[] { "07:45", 10 },
+                new object[] { "08:15", 25 }
+            );
+            AssertIntArray(new int[] { 0, 2, 65 }, DoseThresholdDetection.doseThresholdDetection(logs, 60), "TestProvidedExample");
+        }
+
+        // Add new tests here
+    }
+
+    static int _pass = 0, _fail = 0;
+
+    static void AssertIntArray(int[] expected, int[] actual, string name)
+    {
+        bool ok = expected.Length == actual.Length;
+        if (ok)
+        {
+            for (int i = 0; i < expected.Length; i++)
+            {
+                if (expected[i] != actual[i])
+                {
+                    ok = false;
+                    break;
+                }
+            }
+        }
+
+        if (ok)
+        {
+            Console.WriteLine($"  PASS {name}");
+            _pass++;
+        }
+        else
+        {
+            Console.WriteLine($"  FAIL {name}");
+            Console.WriteLine($"    expected [{string.Join(", ", expected)}], got [{string.Join(", ", actual)}]");
+            _fail++;
+        }
+    }
+
+    public static int Main(string[] args)
+    {
+        var tests = new TestDoseThresholdDetection();
+        tests.TestProvidedExample();
+        // Add new test calls here
+
+        Console.WriteLine($"\n{_pass} passed, {_fail} failed.");
+        return _fail == 0 ? 0 : 1;
+    }
+}
+        
+`, 
+            hints: [ 
+                "Check for edge cases and return result upfront.", 
+                "Iterate through the logs and calculate cumulative dose"
+            ], 
+            solution: ` 
+           using System;
+using System.Collections.Generic;
+
+public class DoseEntry
+{
+    public string timestamp;
+    public int dose;
+
+    public DoseEntry(string timestamp, int dose)
+    {
+        this.timestamp = timestamp;
+        this.dose = dose;
+    }
+}
+
+public class DoseThresholdDetection
+{
+    
+   public static int[] doseThresholdDetection(List<DoseEntry> logs, int threshold)
+{
+    if (logs == null || logs.Count == 0)
+        return new int[] { 0, -1, 0 };
+
+    int cumulative = 0;
+    for (int i = 0; i < logs.Count; i++)
+    {
+        cumulative += logs[i].dose;
+        if (cumulative >= threshold)
+        {
+            return new int[] { 0, i, cumulative };
+        }
+    }
+
+    return new int[] { 0, -1, 0 };
+}
+
+    private static List<DoseEntry> Logs(params object[][] rows)
+    {
+        var list = new List<DoseEntry>();
+        foreach (var row in rows)
+        {
+            list.Add(new DoseEntry((string)row[0], (int)row[1]));
+        }
+        return list;
+    }
+
+   public class TestDoseThresholdDetection
+    {
+        public void TestProvidedExample()
+        {
+            List<DoseEntry> logs = Logs(
+                new object[] { "06:00", 20 },
+                new object[] { "06:30", 15 },
+                new object[] { "07:00", 30 },
+                new object[] { "07:45", 10 },
+                new object[] { "08:15", 25 }
+            );
+            AssertIntArray(new int[] { 0, 2, 65 }, DoseThresholdDetection.doseThresholdDetection(logs, 60), "TestProvidedExample");
+        }
+
+        public void TestNullAndEmptyLogs()
+        {
+            AssertIntArray(new int[] { 0, -1, 0 }, DoseThresholdDetection.doseThresholdDetection(null, 50), "TestNullLogs");
+            AssertIntArray(new int[] { 0, -1, 0 }, DoseThresholdDetection.doseThresholdDetection(new List<DoseEntry>(), 50), "TestEmptyLogs");
+        }
+
+        public void TestThresholdNotReached()
+        {
+            List<DoseEntry> logs = Logs(
+                new object[] { "06:00", 10 },
+                new object[] { "07:00", 15 },
+                new object[] { "08:00", 20 }
+            );
+            AssertIntArray(new int[] { 0, -1, 0 }, DoseThresholdDetection.doseThresholdDetection(logs, 50), "TestThresholdNotReached");
+        }
+
+       
+    }
+
+    static int _pass = 0, _fail = 0;
+
+    static void AssertIntArray(int[] expected, int[] actual, string name)
+    {
+        bool ok = expected.Length == actual.Length;
+        if (ok)
+        {
+            for (int i = 0; i < expected.Length; i++)
+            {
+                if (expected[i] != actual[i])
+                {
+                    ok = false;
+                    break;
+                }
+            }
+        }
+
+        if (ok)
+        {
+            Console.WriteLine($"  PASS {name}");
+            _pass++;
+        }
+        else
+        {
+            Console.WriteLine($"  FAIL {name}");
+            Console.WriteLine($"    expected [{string.Join(", ", expected)}], got [{string.Join(", ", actual)}]");
+            _fail++;
+        }
+    }
+
+    public static int Main(string[] args)
+    {
+        var tests = new TestDoseThresholdDetection();
+        tests.TestProvidedExample();
+        tests.TestNullAndEmptyLogs();
+        tests.TestThresholdNotReached();
+
+        Console.WriteLine($"\n{_pass} passed, {_fail} failed.");
+        return _fail == 0 ? 0 : 1;
+    }
+}
+` 
         }
 
 
