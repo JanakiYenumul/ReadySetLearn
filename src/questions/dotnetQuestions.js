@@ -5769,8 +5769,7 @@ class Solution
         {
             id: 321,
             title: "Q31 : Bank Imported Transaction Manager- Fix unit tests",
-            description: `
-/*
+            description: `/*
 We are building a program to manage a bank's imported transactions. The system tracks transactions from multiple sources (partner institutions, customer statement uploads, legacy migrations), each belonging to an account. The program allows staff to import transactions, query per-account summaries, and reconcile activity across sources.
  
 Definitions:
@@ -6014,7 +6013,7 @@ public class Program
             hints: [
                 "Check every debit transaction type.",
                 "Verify the net change calculation."
-            ],
+             ],
             solution: `
 using System;
 using System.Collections.Generic;
@@ -6243,8 +6242,7 @@ public class Program
             Console.WriteLine("All tests passed successfully.");
     }
 }
-
-
+`
         },
        { 
            id: 322, 
