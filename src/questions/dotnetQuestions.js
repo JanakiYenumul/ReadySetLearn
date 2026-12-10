@@ -6273,10 +6273,10 @@ Add three things to the system:
  
 The TestAddTransaction and TestGetTypeSummary tests are provided.
 */
-`, 
-            starterCode: ` 
-using System; 
-using System.Collections.Generic; 
+`,
+            starterCode: '
+using System;
+using System.Collections.Generic;
 using System.Collections; 
 using System.Linq; 
 using System.Runtime.CompilerServices; 
