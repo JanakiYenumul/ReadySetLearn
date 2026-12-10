@@ -2,7 +2,7 @@ const dotnetQuestions = {
     problems: [
         {
             id: 1,
-            title: "Q1 : Fix the Bug in LogEntry",
+            title: "Q1-NSA : Fix the Bug in LogEntry",
             description: `/*
 We are writing software to analyze logs for toll booths on a highway. This highway is a divided highway with limited access; the only way on to or off of the highway is through a toll booth.
 
@@ -219,7 +219,7 @@ public class Solution
         },
         {
             id: 4,
-            title: "Q2 :Fix the Bug in LogEntry (File + Timestamp)",
+            title: "Q2-NSA :Fix the Bug in LogEntry (File + Timestamp)",
             description: `
 /*
 We are writing software to analyze logs for toll booths on a highway. This highway is a divided highway with limited access; the only way on to or off of the highway is through a toll booth.
@@ -445,7 +445,7 @@ public class Solution
         },
         {
             id: 21,
-            title: "Q3 : Extract Full Domain and Second-Level Domain from URLs",
+            title: "Q3-NSA : Extract Full Domain and Second-Level Domain from URLs",
             description: `
 We have collected some HTTP/HTTPS referrer URLs from our web server. This data can be found at the address https://public.karat.io/content/referrals_4.txt, where each line contains a URL and nothing else.
 
@@ -567,7 +567,7 @@ class Program
         ,
         {
             id: 8,
-            title: "Q4 : Stock Trading Data Management",
+            title: "Q4-NSA : Stock Trading Data Management-Fix Unit tests",
             description: `We are developing a stock trading data management software that tracks the prices of different stocks over time and provides useful statistics.
 
 The program includes three classes: 
@@ -857,7 +857,7 @@ public class Solution
         },
         {
             id: 22,
-            title: "Q5 :Find Biggest Stock Price Change Between Consecutive Days",
+            title: "Q5-NSA :Find Biggest Stock Price Change Between Consecutive Days-Add new method",
             description: `
 1) We are developing a stock trading data management software that tracks the prices of different stocks over time and provides useful statistics.
 
@@ -1237,7 +1237,7 @@ public class Solution
         },
         {
             id: 23,
-            title: "Q6 :Gym Membership Workout Tracker",
+            title: "Q6-NSA :Gym Membership Workout Tracker",
             description: `
 We are building a program to manage a gym's membership. The gym has multiple members, each with a unique ID, name, and membership status. The program allows gym staff to add new members, update member status, and get membership statistics.
 
@@ -1433,7 +1433,7 @@ public class Program
         },
         {
             id: 5,
-            title: "Q7 :Count Complete Journeys in Toll Log",
+            title: "Q7-NSA :Count Complete Journeys in Toll Log-Add new method",
             description: `
 /*
 We are writing software to analyze logs for toll booths on a highway. This highway is a divided highway with limited access; the only way on to or off of the highway is through a toll booth.
@@ -1596,7 +1596,7 @@ public class Solution
         },
         {
             id: 13,
-            title: "Q8 :Castle Treasure Room Filter",
+            title: "Q8-SA :Castle Treasure Room Filter",
             description: `You are with your friends in a castle, where there are multiple rooms named after flowers. Some of the rooms contain treasures - we call them the treasure rooms.  
 
 Each room contains a single instruction that tells you which room to go to next.
@@ -1749,7 +1749,7 @@ public class Solution
         },
         {
             id: 19,
-            title: "Q9 :Word Wrap Functionality",
+            title: "Q9-NSA :Word Wrap Functionality",
             description: `We are building a word processor and we would like to implement a "word-wrap" functionality.
  
 Given a list of words followed by a maximum number of characters in a line, return a collection of strings where each string element represents a line that contains as many words as possible, with the words in each line being concatenated with a single '-' (representing a space, but easier to see for testing). The length of each string must not exceed the maximum character length per line.
@@ -1923,7 +1923,7 @@ class Program
         },
         {
             id: 15,
-            title: "Q 10 : Video Game Path to Exit",
+            title: "Q10-NSA : Video Game Path to Exit",
             description: `
 You are working on a video game where the player has to go through a level without falling into any obstacles.
 
@@ -2099,7 +2099,7 @@ class Solution {
         },
         {
             id: 16,
-            title: "Q 11 : Treasure Hunt with Instructions and Money",
+            title: "Q11-SA : Treasure Hunt with Instructions and Money",
             description: `
 We are playing a game where the player needs to follow instructions to find a treasure. 
  
@@ -2268,7 +2268,7 @@ class Solution {
         },
         {
             id: 17,
-            title: "Q 12 : Thrilling Teleporters – Reachable Tiles",
+            title: "Q12-NSA : Thrilling Teleporters – Reachable Tiles",
             description: `
 We're building the game engine for *Thrilling Teleporters*, a board game with N tiles, starting from tile 0.
 
@@ -2365,7 +2365,7 @@ class Solution
         },
         {
             id: 18,
-            title: "Q 13 : Snowy Mountain Trek – Best Day to Cross",
+            title: "Q13-SA : Snowy Mountain Trek – Best Day to Cross",
             description: `
 You are planning a trek across a snowy mountain. Each day:
 
@@ -2591,7 +2591,7 @@ public class program
         },
         {
             id: 20,
-            title: "Q 14 : Group Users by Popularity",
+            title: "Q14-NSA : Group Users by Popularity",
             description: `You are analyzing data for Aquaintly, a hot new social network.
 
 On Aquaintly, connections are always symmetrical. If a user Alice is connected to Bob, then Bob is also connected to Alice.
@@ -2734,7 +2734,7 @@ class Solution {
         },
         {
             id: 307,
-            title: "Q 15: Badge Access Mismatch Detection",
+            title: "Q15-NSA: Badge Access Mismatch Detection",
             description: `
 /*
 
@@ -2858,7 +2858,7 @@ class Program
         },
         {
             id: 308,
-            title: "Q 16: Flatten a Deeply Nested Array",
+            title: "Q16-NSA: Flatten a Deeply Nested Array",
             description: `
 /*
 
@@ -2963,7 +2963,7 @@ class Program
         },
         {
             id: 309,
-            title: "Q 17: Library Borrowing and Fine Calculation System",
+            title: "Q17-NSA: Library Borrowing and Fine Calculation System",
             description: `
 /*
 
@@ -3079,7 +3079,7 @@ class LibrarySystem
         },
         {
             id: 310,
-            title: "Q 18: Online Food Order Management and Billing",
+            title: "Q18-NSA: Online Food Order Management and Billing",
             description: `
 /*
 
@@ -3193,7 +3193,7 @@ class FoodApp
         },
         {
             id: 311,
-            title: "Q 19: Cinema Hall Ticket Booking and Revenue Calculation",
+            title: "Q19-NSA: Cinema Hall Ticket Booking and Revenue Calculation",
             description: `
 /*
 
@@ -3307,7 +3307,7 @@ class CinemaHall
         },
         {
             id: 312,
-            title: "Q 20: E-commerce Cart Billing with Discount",
+            title: "Q20-NSA: E-commerce Cart Billing with Discount",
             description: `
 /*
 
@@ -3425,7 +3425,7 @@ class ShoppingApp
         },
         {
             id: 313,
-            title: "Q 21: Frequent Badge Access Within One Hour",
+            title: "Q21-NSA: Frequent Badge Access Within One Hour",
             description: `
 /*
 We are working on a security system for a badged-access room in our company's building.
@@ -3608,7 +3608,7 @@ class Program
         },
         {
             id: 314,
-            title: "Q 22: Movie Recommendation Based on Similar User Ratings",
+            title: "Q22-NSA: Movie Recommendation Based on Similar User Ratings",
             description: `
 /*
 /*
@@ -3813,7 +3813,7 @@ class Program
         },
         {
             id: 315,
-            title: "Q 23: Find Scrambled Word Inside a Note",
+            title: "Q23-NSA: Find Scrambled Word Inside a Note",
             description: `
 /*
 You are running a classroom and suspect that some of your students are passing around the answer to a multiple-choice question disguised as a random note.
@@ -3975,7 +3975,7 @@ class Program
         },
         {
             id: 316,
-            title: "Q 24: Fix Performance Issue in High-Frequency Order Processing",
+            title: "Q24-NSA: Fix Performance Issue in High-Frequency Order Processing",
             description: `
 Given code snippet is slow when thousand order per second is the frequency. Analyze the code and fix the performance issue.
 `,
@@ -4203,7 +4203,7 @@ namespace Orders
         },
         {
             id: 317,
-            title: "Q 25: Fix Membership Statistics Bug in Gym Management System",
+            title: "Q25-NSA: Fix Membership Statistics Bug in Gym Management System",
             description: `
 /*
 
@@ -4468,7 +4468,7 @@ class Program
         },
         {
             id: 21,
-            title: "Q 26: Local Radio Station Play",
+            title: "Q26-SA: Local Radio Station Play",
             description: `We have a catalog of song titles (and their lengths) that we play at a local radio station. We have been asked to play two of those songs in a row, and they must add up to exactly seven minutes long. 
 
 Given a list of songs and their durations, write a function that returns the names of any two distinct songs that add up to exactly seven minutes. If there is no such pair, return an empty collection. 
@@ -4715,7 +4715,7 @@ static void Main(string[] args)
         },
         {
             id: 24,
-            title: "Q 27: Build Complete Robots from Available Parts",
+            title: "Q27-SA: Build Complete Robots from Available Parts",
             description: `
 /*
 We have a bin of robot parts in a factory. Each part goes to a robot with a specific, unique name. 
@@ -4909,7 +4909,7 @@ class Solution
         },
         {
             id: 25,
-            title: "Q 28: Maximum Passengers Collection (Grid Round Trip)",
+            title: "Q28-SA: Maximum Passengers Collection (Grid Round Trip)",
             description: `
 /*
 A taxi driver wants to maximize the number of passengers he can pick up 
@@ -5114,7 +5114,7 @@ class Solution
         },
         {
             id: 318,
-            title: "Q8 : Food Delivery Order Management and Average Delivery Time",
+            title: "Q29-NSA : Food Delivery Order Management and Average Delivery Time",
             description: `
 /*
 We are building a program to manage a food delivery platform. The platform has multiple restaurants,
@@ -5420,7 +5420,7 @@ class OrderManager {
         },
         {
             id: 320,
-            title: "Q10 : Distributed AI Training Scheduler",
+            title: "Q30-SA : Distributed AI Training Scheduler",
             description: `
 /*
 
@@ -5768,9 +5768,8 @@ class Solution
         },
         {
             id: 321,
-            title: "Q31 : Bank Imported Transaction Manager- Fix unit tests",
-            description: `
-/*
+            title: "Q31-NSA : Bank Imported Transaction Manager- Fix unit tests",
+            description: `/*
 We are building a program to manage a bank's imported transactions. The system tracks transactions from multiple sources (partner institutions, customer statement uploads, legacy migrations), each belonging to an account. The program allows staff to import transactions, query per-account summaries, and reconcile activity across sources.
  
 Definitions:
@@ -6014,7 +6013,7 @@ public class Program
             hints: [
                 "Check every debit transaction type.",
                 "Verify the net change calculation."
-            ],
+             ],
             solution: `
 using System;
 using System.Collections.Generic;
@@ -6243,12 +6242,11 @@ public class Program
             Console.WriteLine("All tests passed successfully.");
     }
 }
-
-
+`
         },
        { 
            id: 322, 
-           title: "Q32 : Bank Imported Transaction Manager- Add new methods", 
+           title: "Q32-NSA : Bank Imported Transaction Manager- Add new methods", 
            description: ` 
 /*
 We are building a program to manage a bank's imported transactions. The system tracks transactions from multiple sources (partner institutions, customer statement uploads, legacy migrations), each belonging to an account. The program allows staff to import transactions, query per-account summaries, and reconcile activity across sources.
@@ -6932,40 +6930,8 @@ public class Program
         } ,
          { 
             id: 323, 
-            title: "Q33 : Online Gaming Platform- Add new methods", 
-            description: `
-             We are building the back-end for an online gaming platform. The system tracks
- players and their match history. Each match result records the outcome from
-that player's perspective.
- Definitions:
- * A "player" has: PlayerId, Username.
-* A "match result" has: PlayerId, OpponentId, Outcome, Score, Timestamp.
- * Outcome is one of: WIN, LOSS, DRAW.
- * "GameManager" manages players and match results and provides player statistics.
-
- We are extending the platform to support recording match results
-and computing per-player score statistics.
- Each MatchResult represents one player's experience of a single match:
- - PlayerId : the player this record belongs to
- - OpponentId : the opponent in that match
- - Outcome : one of WIN, LOSS, DRAW
- - Score : the player's score in that match
- - Timestamp : when the match was played
-To implement these changes, we need to add two functions to the GameManader class:
-.1) The AddMatchResult function should be used to store a match result.
-Only the PlayerId is validated: if it does not refer to a known player in GameManager, the match result should be ignored. A match result with a known PlayerId must still be stored even when the OpponentId does not refer to a known player.
-2.2) The GetAverageScoreByOutcome function should return a dictionary mapping each outcome (WIN, LOSS, DRAW) to the player's average score for that outcome. Only outcomes the player has at least one result for should appear in the dictionary. If the player has no match results at all, return an empty dictionary.
- To assist you in testing these new fgnctions, we have provided the
- TestAddMatchResult and TestGetAverageScoreByOutcome tests.
- */
-`, 
-            starterCode: ` 
-            using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Diagnostics;
-
-/*
+            title: "Q33-NSA : Online Gaming Platform- Add new methods", 
+            description: `/*
 We are building the back-end for an online gaming platform. The system tracks
 players and their match history. Each match result records the outcome from
 that player's perspective.
@@ -6999,6 +6965,14 @@ Only the PlayerId is validated; if it does not refer to a known player in GameMa
 To assist you in testing these new functions, we have provided the
 TestAddMatchResult and TestGetAverageScoreByOutcome tests.
 */
+
+`, 
+            starterCode: ` 
+            using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Diagnostics;
+
 
 public enum Outcome { WIN, LOSS, DRAW }
 
@@ -7404,7 +7378,7 @@ public class Solution
         } ,
         { 
             id: 324, 
-            title: "Q34 : Connection Session logs at a networking firm", 
+            title: "Q34-SA : Connection Session logs at a networking firm", 
             description: `
             /*
 At a networking firm, you’re given a list of connection session logs, where each entry is a tuple
@@ -7667,7 +7641,7 @@ public class Solution
 
        { 
             id: 325, 
-            title: "Q35 : Pharmacy System- Cumulative Dosage Calculation", 
+            title: "Q35-SA : Pharmacy System- Cumulative Dosage Calculation", 
             description: `
             /*
 The emergency department's pharmacy system logs every medication dose administered to patients throughout a shift. The safety team needs to identify whether any patient's cumulative dose - the total amount administered from one point in the shift to another - ever exceeded a critical threshold, and if so, the earliest time it first did.
@@ -7917,6 +7891,90 @@ public class DoseThresholdDetection
         Console.WriteLine($"\n{_pass} passed, {_fail} failed.");
         return _fail == 0 ? 0 : 1;
     }
+}
+` 
+        },
+        { 
+            id: 326, 
+            title: "Q36-SA : N Traffic signals- Total time taken", 
+            description: `
+            /*
+On a straight, uninterrupted road, there are N traffic signals positioned at distances given by the integer array distance, where distance[i] denotes the distance (in meters) from the starting point to the i-th signal. A car starts at position 0 at time t = 0 and travels at a constant speed v meters per second.
+Each traffic signal has a green phase lasting green[i] seconds, followed by a red phase lasting red[i] seconds, and this cycle repeats indefinitely. You can assume all signals "cycle in sync." When the car arrives at a green light, it passes through immediately; when it arrives at a red light, it must wait until the next green phase begins.
+Return the total time required for the car to reach the last traffic signal.
+Example:
+* distance = [100, 150]
+* green = [5, 5]
+* red = [5, 5]
+* v = 10
+Returns: 20
+*/
+`, 
+            starterCode: ` 
+            using System;
+ 
+public class Solution
+{
+    public static double minTimeToCross(int[] distance, int[] green, int[] red, int v)
+    {
+        //add implementation
+        return 0;
+    }
+}
+ 
+public class MinTimeToCrossTest
+{
+    public void TestExampleCase()
+    {
+        int[] d = { 100, 150 }, g = { 5, 5 }, r = { 5, 5 };
+        AssertAlmost(20.0, Solution.minTimeToCross(d, g, r, 10));
+    }
+}
+        
+`, 
+            hints: [ 
+                "Treat each signal's repeating behavior as a cycle.", 
+                "Use distance over speed division to calculate time."
+            ], 
+            solution: ` 
+           using System;
+ 
+public class Solution
+{
+    public static double minTimeToCross(int[] distance, int[] green, int[] red, int v)
+    {
+        int n = distance.Length;
+        double currentTime = 0.0;
+        int previousDistance = 0;
+ 
+        for (int i = 0; i < n; i++)
+        {
+            int segmentDistance = distance[i] - previousDistance;
+            currentTime += (double)segmentDistance / v;
+ 
+            int cycle = green[i] + red[i];
+            double timeInCycle = currentTime % cycle;
+ 
+            if (timeInCycle >= green[i])
+            {
+                currentTime += cycle - timeInCycle;
+            }
+ 
+            previousDistance = distance[i];
+        }
+ 
+        return currentTime;
+    }
+}
+ 
+public class MinTimeToCrossTest
+{
+    public void TestExampleCase()
+    {
+        int[] d = { 100, 150 }, g = { 5, 5 }, r = { 5, 5 };
+        AssertAlmost(20.0, Solution.minTimeToCross(d, g, r, 10));
+    }
+
 }
 ` 
         }
