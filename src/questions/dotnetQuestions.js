@@ -1237,30 +1237,30 @@ public class Solution
         },
         {
             id: 23,
-            title: "Q6-NSA :Gym Membership Workout Tracker",
+            title: "Q6-NSA: Gym Management System- Fix unit tests",
             description: `
+/*
+
 We are building a program to manage a gym's membership. The gym has multiple members, each with a unique ID, name, and membership status. The program allows gym staff to add new members, update member status, and get membership statistics.
+Definitions:
+* A "member" is an object that represents a gym member. It has properties for the ID, name, and membership status.
+* A "membership" is a class which is used for managing members in the gym.
 
-Recently, the system has been updated to include information about workouts for members. Each Workout object represents a single session with a unique ID, start time, and end time (in minutes from the start of the day). You need to implement:
+To begin with, we present you with two tasks:
+1-1) Read through and understand the code below. Please take as much time as necessary, and feel free to run the code.
+1-2) The test for Membership is not passing due to a bug in the code. Make the necessary changes to Membership to fix the bug.
 
-1) AddWorkout: Add a workout session for a member. If the member does not exist, ignore the workout.
-2) GetAverageWorkoutDurations: Calculate the average duration of workouts for each member and return as a dictionary/map.
-
-Example:
-- Member 12 has workouts of durations 10, 55, and 10 minutes → average = 25.
-- Member 22 has workouts 20 and 80 → average = 50.
-- Member 31 has workouts 40 and 100 → average = 70.
-- Member 4 does not exist → ignored.
-      `,
-            starterCode: `
-using System;
+*/
+`,
+            starterCode: `using System;
 using System.Collections.Generic;
+using System.Linq;
 
 public enum MembershipStatus
 {
-    BASIC = 1,
-    PRO = 2,
-    ELITE = 3
+    BRONZE = 1,
+    SILVER = 2,
+    GOLD = 3
 }
 
 public class Member
@@ -1277,95 +1277,13 @@ public class Member
     }
 }
 
-public class Workout
-{
-    public int Id { get; private set; }
-    public int StartTime { get; private set; }
-    public int EndTime { get; private set; }
-
-    public Workout(int id, int startTime, int endTime)
-    {
-        Id = id;
-        StartTime = startTime;
-        EndTime = endTime;
-    }
-
-    public int GetDuration()
-    {
-        return EndTime - StartTime;
-    }
-}
-
 public class Membership
 {
     private List<Member> members;
-   public Membership()
-    {
-        members = new List<Member>();
-    }
-
-    public void AddMember(Member member)
-    {
-        members.Add(member);
-    }
-  
-}`,
-            solution: `
-using System;
-using System.Collections.Generic;
-
-// Enum for membership type
-public enum MembershipStatus
-{
-    BASIC = 1,
-    PRO = 2,
-    ELITE = 3
-}
-
-// Member class
-public class Member
-{
-    public int MemberId { get; set; }
-    public string Name { get; set; }
-    public MembershipStatus MembershipStatus { get; set; }
-
-    public Member(int memberId, string name, MembershipStatus membershipStatus)
-    {
-        MemberId = memberId;
-        Name = name;
-        MembershipStatus = membershipStatus;
-    }
-}
-
-
-public class Workout
-{
-    public int Id { get; private set; }
-    public int StartTime { get; private set; }
-    public int EndTime { get; private set; }
-
-    public Workout(int id, int startTime, int endTime)
-    {
-        Id = id;
-        StartTime = startTime;
-        EndTime = endTime;
-    }
-
-    public int GetDuration()
-    {
-        return EndTime - StartTime;
-    }
-}
-
-public class Membership
-{
-    private List<Member> members;
-    private Dictionary<int, List<Workout>> memberWorkouts;
 
     public Membership()
     {
         members = new List<Member>();
-        memberWorkouts = new Dictionary<int, List<Workout>>();
     }
 
     public void AddMember(Member member)
@@ -1373,63 +1291,214 @@ public class Membership
         members.Add(member);
     }
 
-    public void AddWorkout(int memberId, Workout workout)
+    public void UpdateMemberShip(int memberId, MembershipStatus newStatus)
     {
-        Member member = members.Find(m => m.MemberId == memberId);
-        if (member != null)
-        {
-            if (!memberWorkouts.ContainsKey(memberId))
-                memberWorkouts[memberId] = new List<Workout>();
-
-            memberWorkouts[memberId].Add(workout);
-        }
-    }
-
-    public Dictionary<int, double> GetAverageWorkoutDurations()
-    {
-        var avgDurations = new Dictionary<int, double>();
         foreach (var member in members)
         {
-            if (memberWorkouts.ContainsKey(member.MemberId))
+            if (member.MemberId == memberId)
             {
-                List<Workout> workouts = memberWorkouts[member.MemberId];
-                if (workouts.Count > 0)
-                {
-                    double total = 0;
-                    foreach (var w in workouts)
-                        total += w.GetDuration();
-
-                    avgDurations[member.MemberId] = total / workouts.Count;
-                }
+                member.MembershipStatus = newStatus;
+                return;
             }
         }
-        return avgDurations;
     }
-}
 
-public class Program
-{
-    public static void Main()
+    
+    public Dictionary<string, double> GetMembershipStatistics()
     {
-        Membership gym = new Membership();
-        Member m1 = new Member(1, "John", MembershipStatus.PRO);
-        gym.AddMember(m1);
+        int totalMembers = members.Count;
 
-        gym.AddWorkout(1, new Workout(101, 10, 20));
-        gym.AddWorkout(1, new Workout(102, 30, 50));
+        int totalPaidMembers =
+            members.Count(m => m.MembershipStatus == MembershipStatus.GOLD);
 
-        var averages = gym.GetAverageWorkoutDurations();
-        foreach (var kvp in averages)
-            Console.WriteLine($"Member {kvp.Key} avg duration: {kvp.Value}");
+        double conversionRate = 0;
+
+        if (totalMembers > 0)
+            conversionRate = (double)totalPaidMembers / totalMembers * 100;
+
+        return new Dictionary<string, double>
+        {
+            { "TotalMembers", totalMembers },
+            { "TotalPaidMembers", totalPaidMembers },
+            { "ConversionRate", conversionRate }
+        };
     }
 }
 
-      `,
+class Program
+{
+    static void Main()
+    {
+        TestMembership();
+        Console.WriteLine("Finished (problem code).");
+    }
+
+    static void Check(string testName, bool condition)
+    {
+        if (condition)
+            Console.WriteLine("PASS : " + testName);
+        else
+            Console.WriteLine("FAIL : " + testName);
+    }
+
+    static void TestMembership()
+    {
+        Console.WriteLine("Running Test Membership");
+
+        Membership testmembership = new Membership();
+
+        testmembership.AddMember(
+            new Member(1, "John Doe", MembershipStatus.BRONZE));
+
+        Check("TotalMembers == 1",
+            testmembership.GetMembershipStatistics()["TotalMembers"] == 1);
+
+        testmembership.UpdateMemberShip(1, MembershipStatus.SILVER);
+
+        
+        Check("After upgrade to SILVER, TotalPaidMembers == 1",
+            testmembership.GetMembershipStatistics()["TotalPaidMembers"] == 1);
+
+        testmembership.AddMember(new Member(2, "Alex C", MembershipStatus.BRONZE));
+        testmembership.AddMember(new Member(3, "Sam K", MembershipStatus.GOLD));
+        testmembership.AddMember(new Member(4, "Linda P", MembershipStatus.SILVER));
+        testmembership.AddMember(new Member(5, "Nina T", MembershipStatus.BRONZE));
+
+        var stats = testmembership.GetMembershipStatistics();
+
+        Check("TotalMembers == 5", stats["TotalMembers"] == 5);
+        Check("TotalPaidMembers == 3", stats["TotalPaidMembers"] == 3);
+        Check("ConversionRate == 60",
+            Math.Abs(stats["ConversionRate"] - 60.0) < 0.01);
+    }
+}`,
             hints: [
-                "Use a Dictionary<int, List<Workout>> to keep track of workouts per member.",
-                "When adding a workout, first check if the member exists.",
-                "For average durations, sum up durations for each member and divide by count of workouts."
-            ]
+                "Identify which membership statuses should be treated as paid.",
+                "Look carefully at how TotalPaidMembers is calculated.",
+                "Update the LINQ condition to include all paid membership types.",
+                "Ensure the conversion rate calculation remains unchanged."
+            ],
+            solution: `using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public enum MembershipStatus
+{
+    BRONZE = 1,
+    SILVER = 2,
+    GOLD = 3
+}
+
+public class Member
+{
+    public int MemberId { get; set; }
+    public string Name { get; set; }
+    public MembershipStatus MembershipStatus { get; set; }
+
+    public Member(int memberId, string name, MembershipStatus membershipStatus)
+    {
+        MemberId = memberId;
+        Name = name;
+        MembershipStatus = membershipStatus;
+    }
+}
+
+public class Membership
+{
+    private List<Member> members;
+
+    public Membership()
+    {
+        members = new List<Member>();
+    }
+
+    public void AddMember(Member member)
+    {
+        members.Add(member);
+    }
+
+    public void UpdateMemberShip(int memberId, MembershipStatus newStatus)
+    {
+        foreach (var member in members)
+        {
+            if (member.MemberId == memberId)
+            {
+                member.MembershipStatus = newStatus;
+                return;
+            }
+        }
+    }
+
+    // ✅ FIX: SILVER and GOLD are paid members
+    public Dictionary<string, double> GetMembershipStatistics()
+    {
+        int totalMembers = members.Count;
+
+        int totalPaidMembers =
+            members.Count(m =>
+                m.MembershipStatus == MembershipStatus.SILVER ||
+                m.MembershipStatus == MembershipStatus.GOLD);
+
+        double conversionRate = 0;
+
+        if (totalMembers > 0)
+            conversionRate = (double)totalPaidMembers / totalMembers * 100;
+
+        return new Dictionary<string, double>
+        {
+            { "TotalMembers", totalMembers },
+            { "TotalPaidMembers", totalPaidMembers },
+            { "ConversionRate", conversionRate }
+        };
+    }
+}
+
+class Program
+{
+    static void Main()
+    {
+        TestMembership();
+        Console.WriteLine("Finished (solution code).");
+    }
+
+    static void Check(string testName, bool condition)
+    {
+        if (condition)
+            Console.WriteLine("PASS : " + testName);
+        else
+            Console.WriteLine("FAIL : " + testName);
+    }
+
+    static void TestMembership()
+    {
+        Console.WriteLine("Running Test Membership");
+
+        Membership testmembership = new Membership();
+
+        testmembership.AddMember(
+            new Member(1, "John Doe", MembershipStatus.BRONZE));
+
+        Check("TotalMembers == 1",
+            testmembership.GetMembershipStatistics()["TotalMembers"] == 1);
+
+        testmembership.UpdateMemberShip(1, MembershipStatus.SILVER);
+
+        Check("After upgrade to SILVER, TotalPaidMembers == 1",
+            testmembership.GetMembershipStatistics()["TotalPaidMembers"] == 1);
+
+        testmembership.AddMember(new Member(2, "Alex C", MembershipStatus.BRONZE));
+        testmembership.AddMember(new Member(3, "Sam K", MembershipStatus.GOLD));
+        testmembership.AddMember(new Member(4, "Linda P", MembershipStatus.SILVER));
+        testmembership.AddMember(new Member(5, "Nina T", MembershipStatus.BRONZE));
+
+        var stats = testmembership.GetMembershipStatistics();
+
+        Check("TotalMembers == 5", stats["TotalMembers"] == 5);
+        Check("TotalPaidMembers == 3", stats["TotalPaidMembers"] == 3);
+        Check("ConversionRate == 60",
+            Math.Abs(stats["ConversionRate"] - 60.0) < 0.01);
+    }
+}`
         },
         {
             id: 5,
@@ -4203,38 +4272,39 @@ namespace Orders
         },
         {
             id: 317,
-            title: "Q25-NSA: Fix Membership Statistics Bug in Gym Management System",
+            title: "Q25-NSA: Gym Management System- Add new methods",
             description: `
-/*
-
 We are building a program to manage a gym's membership. The gym has multiple members, each with a unique ID, name, and membership status. The program allows gym staff to add new members, update member status, and get membership statistics.
-Definitions:
-* A "member" is an object that represents a gym member. It has properties for the ID, name, and membership status.
-* A "membership" is a class which is used for managing members in the gym.
 
-To begin with, we present you with two tasks:
-1-1) Read through and understand the code below. Please take as much time as necessary, and feel free to run the code.
-1-2) The test for Membership is not passing due to a bug in the code. Make the necessary changes to Membership to fix the bug.
+Recently, the system has been updated to include information about workouts for members. Each Workout object represents a single session with a unique ID, start time, and end time (in minutes from the start of the day). You need to implement:
 
-*/
-`,
-            starterCode: `using System;
+1) AddWorkout: Add a workout session for a member. If the member does not exist, ignore the workout.
+2) GetAverageWorkoutDurations: Calculate the average duration of workouts for each member and return as a dictionary/map.
+
+Example:
+- Member 12 has workouts of durations 10, 55, and 10 minutes → average = 25.
+- Member 22 has workouts 20 and 80 → average = 50.
+- Member 31 has workouts 40 and 100 → average = 70.
+- Member 4 does not exist → ignored.
+      `,
+            starterCode: `
+using System;
 using System.Collections.Generic;
 using System.Linq;
-
+ 
 public enum MembershipStatus
 {
     BRONZE = 1,
     SILVER = 2,
     GOLD = 3
 }
-
+ 
 public class Member
 {
     public int MemberId { get; set; }
     public string Name { get; set; }
     public MembershipStatus MembershipStatus { get; set; }
-
+ 
     public Member(int memberId, string name, MembershipStatus membershipStatus)
     {
         MemberId = memberId;
@@ -4242,21 +4312,40 @@ public class Member
         MembershipStatus = membershipStatus;
     }
 }
-
+ 
+public class Workout
+{
+    public int Id { get; private set; }
+    public int StartTime { get; private set; }
+    public int EndTime { get; private set; }
+ 
+    public Workout(int id, int startTime, int endTime)
+    {
+        Id = id;
+        StartTime = startTime;
+        EndTime = endTime;
+    }
+ 
+    public int GetDuration()
+    {
+        return EndTime - StartTime;
+    }
+}
+ 
 public class Membership
 {
     private List<Member> members;
-
+ 
     public Membership()
     {
         members = new List<Member>();
     }
-
+ 
     public void AddMember(Member member)
     {
         members.Add(member);
     }
-
+ 
     public void UpdateMemberShip(int memberId, MembershipStatus newStatus)
     {
         foreach (var member in members)
@@ -4268,20 +4357,19 @@ public class Membership
             }
         }
     }
-
-    
+ 
     public Dictionary<string, double> GetMembershipStatistics()
     {
         int totalMembers = members.Count;
-
-        int totalPaidMembers =
-            members.Count(m => m.MembershipStatus == MembershipStatus.GOLD);
-
+        int totalPaidMembers = members.Count(m => m.MembershipStatus == MembershipStatus.GOLD
+                                               || m.MembershipStatus == MembershipStatus.SILVER);
         double conversionRate = 0;
-
+ 
         if (totalMembers > 0)
+        {
             conversionRate = (double)totalPaidMembers / totalMembers * 100;
-
+        }
+ 
         return new Dictionary<string, double>
         {
             { "TotalMembers", totalMembers },
@@ -4289,16 +4377,29 @@ public class Membership
             { "ConversionRate", conversionRate }
         };
     }
+ 
+    // 1) AddWorkout: Add a workout session for a member. If the member does not exist, ignore the workout.
+    public void AddWorkout(int memberId, Workout workout)
+    {
+        throw new NotImplementedException();
+    }
+ 
+    // 2) GetAverageWorkoutDurations: Calculate the average duration of workouts for each member and return as a dictionary/map.
+    public Dictionary<int, double> GetAverageWorkoutDurations()
+    {
+        throw new NotImplementedException();
+    }
 }
-
+ 
 class Program
 {
     static void Main()
     {
         TestMembership();
+        TestWorkouts();
         Console.WriteLine("Finished (problem code).");
     }
-
+ 
     static void Check(string testName, bool condition)
     {
         if (condition)
@@ -4306,61 +4407,67 @@ class Program
         else
             Console.WriteLine("FAIL : " + testName);
     }
-
+ 
     static void TestMembership()
     {
         Console.WriteLine("Running Test Membership");
-
         Membership testmembership = new Membership();
-
-        testmembership.AddMember(
-            new Member(1, "John Doe", MembershipStatus.BRONZE));
-
+        testmembership.AddMember(new Member(1, "John Doe", MembershipStatus.BRONZE));
         Check("TotalMembers == 1",
             testmembership.GetMembershipStatistics()["TotalMembers"] == 1);
-
+ 
         testmembership.UpdateMemberShip(1, MembershipStatus.SILVER);
-
-        
         Check("After upgrade to SILVER, TotalPaidMembers == 1",
             testmembership.GetMembershipStatistics()["TotalPaidMembers"] == 1);
-
+ 
         testmembership.AddMember(new Member(2, "Alex C", MembershipStatus.BRONZE));
         testmembership.AddMember(new Member(3, "Sam K", MembershipStatus.GOLD));
         testmembership.AddMember(new Member(4, "Linda P", MembershipStatus.SILVER));
         testmembership.AddMember(new Member(5, "Nina T", MembershipStatus.BRONZE));
-
+ 
         var stats = testmembership.GetMembershipStatistics();
-
         Check("TotalMembers == 5", stats["TotalMembers"] == 5);
         Check("TotalPaidMembers == 3", stats["TotalPaidMembers"] == 3);
         Check("ConversionRate == 60",
             Math.Abs(stats["ConversionRate"] - 60.0) < 0.01);
     }
+ 
+    static void TestWorkouts()
+    {
+        Console.WriteLine("Running Test Workouts");
+        Membership gym = new Membership();
+        gym.AddMember(new Member(12, "Alice", MembershipStatus.GOLD));
+ 
+        // Scenario: Single member with multiple workouts (10, 55, 10 -> avg 25.0)
+        gym.AddWorkout(12, new Workout(101, 0, 10));
+        gym.AddWorkout(12, new Workout(102, 20, 75));
+        gym.AddWorkout(12, new Workout(103, 100, 110));
+ 
+        var averages = gym.GetAverageWorkoutDurations();
+        Check("Member 12 average duration == 25.0",
+            averages.ContainsKey(12) && Math.Abs(averages[12] - 25.0) < 0.01);
+ 
+        // TODO: Add new unit tests here (e.g., non-existent member ignored, multiple members, member with 0 workouts)
+    }
 }`,
-            hints: [
-                "Identify which membership statuses should be treated as paid.",
-                "Look carefully at how TotalPaidMembers is calculated.",
-                "Update the LINQ condition to include all paid membership types.",
-                "Ensure the conversion rate calculation remains unchanged."
-            ],
-            solution: `using System;
+            solution: `
+using System;
 using System.Collections.Generic;
 using System.Linq;
-
+ 
 public enum MembershipStatus
 {
     BRONZE = 1,
     SILVER = 2,
     GOLD = 3
 }
-
+ 
 public class Member
 {
     public int MemberId { get; set; }
     public string Name { get; set; }
     public MembershipStatus MembershipStatus { get; set; }
-
+ 
     public Member(int memberId, string name, MembershipStatus membershipStatus)
     {
         MemberId = memberId;
@@ -4368,21 +4475,46 @@ public class Member
         MembershipStatus = membershipStatus;
     }
 }
-
+ 
+public class Workout
+{
+    public int Id { get; private set; }
+    public int StartTime { get; private set; }
+    public int EndTime { get; private set; }
+ 
+    public Workout(int id, int startTime, int endTime)
+    {
+        Id = id;
+        StartTime = startTime;
+        EndTime = endTime;
+    }
+ 
+    public int GetDuration()
+    {
+        return EndTime - StartTime;
+    }
+}
+ 
 public class Membership
 {
     private List<Member> members;
-
+    private Dictionary<int, List<Workout>> memberWorkouts;
+ 
     public Membership()
     {
         members = new List<Member>();
+        memberWorkouts = new Dictionary<int, List<Workout>>();
     }
-
+ 
     public void AddMember(Member member)
     {
         members.Add(member);
+        if (!memberWorkouts.ContainsKey(member.MemberId))
+        {
+            memberWorkouts[member.MemberId] = new List<Workout>();
+        }
     }
-
+ 
     public void UpdateMemberShip(int memberId, MembershipStatus newStatus)
     {
         foreach (var member in members)
@@ -4394,22 +4526,19 @@ public class Membership
             }
         }
     }
-
-    // ✅ FIX: SILVER and GOLD are paid members
+ 
     public Dictionary<string, double> GetMembershipStatistics()
     {
         int totalMembers = members.Count;
-
-        int totalPaidMembers =
-            members.Count(m =>
-                m.MembershipStatus == MembershipStatus.SILVER ||
-                m.MembershipStatus == MembershipStatus.GOLD);
-
+        int totalPaidMembers = members.Count(m => m.MembershipStatus == MembershipStatus.GOLD
+                                               || m.MembershipStatus == MembershipStatus.SILVER);
         double conversionRate = 0;
-
+ 
         if (totalMembers > 0)
+        {
             conversionRate = (double)totalPaidMembers / totalMembers * 100;
-
+        }
+ 
         return new Dictionary<string, double>
         {
             { "TotalMembers", totalMembers },
@@ -4417,16 +4546,45 @@ public class Membership
             { "ConversionRate", conversionRate }
         };
     }
+ 
+    public void AddWorkout(int memberId, Workout workout)
+    {
+        if (workout == null || !memberWorkouts.ContainsKey(memberId))
+        {
+            return;
+        }
+ 
+        memberWorkouts[memberId].Add(workout);
+    }
+ 
+    public Dictionary<int, double> GetAverageWorkoutDurations()
+    {
+        var averages = new Dictionary<int, double>();
+ 
+        foreach (var entry in memberWorkouts)
+        {
+            int memberId = entry.Key;
+            List<Workout> workouts = entry.Value;
+ 
+            if (workouts.Count > 0)
+            {
+                averages[memberId] = workouts.Average(w => w.GetDuration());
+            }
+        }
+ 
+        return averages;
+    }
 }
-
+ 
 class Program
 {
     static void Main()
     {
         TestMembership();
-        Console.WriteLine("Finished (solution code).");
+        TestWorkouts();
+        Console.WriteLine("Finished (problem code).");
     }
-
+ 
     static void Check(string testName, bool condition)
     {
         if (condition)
@@ -4434,37 +4592,73 @@ class Program
         else
             Console.WriteLine("FAIL : " + testName);
     }
-
+ 
     static void TestMembership()
     {
         Console.WriteLine("Running Test Membership");
-
         Membership testmembership = new Membership();
-
-        testmembership.AddMember(
-            new Member(1, "John Doe", MembershipStatus.BRONZE));
-
+        testmembership.AddMember(new Member(1, "John Doe", MembershipStatus.BRONZE));
         Check("TotalMembers == 1",
             testmembership.GetMembershipStatistics()["TotalMembers"] == 1);
-
+ 
         testmembership.UpdateMemberShip(1, MembershipStatus.SILVER);
-
         Check("After upgrade to SILVER, TotalPaidMembers == 1",
             testmembership.GetMembershipStatistics()["TotalPaidMembers"] == 1);
-
+ 
         testmembership.AddMember(new Member(2, "Alex C", MembershipStatus.BRONZE));
         testmembership.AddMember(new Member(3, "Sam K", MembershipStatus.GOLD));
         testmembership.AddMember(new Member(4, "Linda P", MembershipStatus.SILVER));
         testmembership.AddMember(new Member(5, "Nina T", MembershipStatus.BRONZE));
-
+ 
         var stats = testmembership.GetMembershipStatistics();
-
         Check("TotalMembers == 5", stats["TotalMembers"] == 5);
         Check("TotalPaidMembers == 3", stats["TotalPaidMembers"] == 3);
         Check("ConversionRate == 60",
             Math.Abs(stats["ConversionRate"] - 60.0) < 0.01);
     }
-}`
+ 
+    static void TestWorkouts()
+    {
+        Console.WriteLine("\nRunning Test Workouts");
+        Membership gym = new Membership();
+ 
+        // Add members from the problem example + an inactive member (99)
+        gym.AddMember(new Member(12, "Alice", MembershipStatus.GOLD));
+        gym.AddMember(new Member(22, "Bob", MembershipStatus.SILVER));
+        gym.AddMember(new Member(31, "Charlie", MembershipStatus.BRONZE));
+        gym.AddMember(new Member(99, "Diana", MembershipStatus.BRONZE));
+ 
+        // Member 12 workouts: durations 10, 55, 10 -> avg 25
+        gym.AddWorkout(12, new Workout(1, 0, 10));
+        gym.AddWorkout(12, new Workout(2, 20, 75));
+        gym.AddWorkout(12, new Workout(3, 100, 110));
+ 
+        // Member 22 workouts: durations 20, 80 -> avg 50
+        gym.AddWorkout(22, new Workout(4, 10, 30));
+        gym.AddWorkout(22, new Workout(5, 50, 130));
+ 
+        // Member 31 workouts: durations 40, 100 -> avg 70
+        gym.AddWorkout(31, new Workout(6, 0, 40));
+        gym.AddWorkout(31, new Workout(7, 60, 160));
+ 
+        // Member 4 does not exist -> ignored
+        gym.AddWorkout(4, new Workout(8, 0, 45));
+ 
+        var averages = gym.GetAverageWorkoutDurations();
+ 
+        Check("Only 3 members with workouts are returned", averages.Count == 3);
+        Check("Member 12 average == 25.0", Math.Abs(averages[12] - 25.0) < 0.01);
+        Check("Member 22 average == 50.0", Math.Abs(averages[22] - 50.0) < 0.01);
+        Check("Member 31 average == 70.0", Math.Abs(averages[31] - 70.0) < 0.01);
+        Check("Non-existent Member 4 is ignored", !averages.ContainsKey(4));
+        Check("Member 99 with 0 workouts is excluded (avoids divide-by-zero)", !averages.ContainsKey(99));
+    }
+}      `,
+            hints: [
+                "Maintain a Dictionary<int, List<Workout>> keyed by MemberId (initialized inside AddMember) so member validation and workout lookups run in O(1) time instead of scanning members repeatedly.",
+                "Use ContainsKey(memberId) (or TryGetValue) to verify the member exists before appending to their workout list, silently returning otherwise.",
+                "Iterate through the dictionary entries, skip members with workouts.Count == 0 to prevent division by zero, and compute workouts.Average(w => w.GetDuration()) as a double."
+            ]
         },
         {
             id: 21,
@@ -5548,220 +5742,287 @@ O(N log N) or optimized simulation
             starterCode: `
 using System;
 using System.Collections.Generic;
-using System.Linq;
-
-class Solution
+ 
+public class DistributedTrainingScheduler
 {
-    class Machine
+    public class Job
     {
-        public int Memory = 0;
-        public Dictionary<int, int> LastRun = new Dictionary<int, int>();
-    }
-
-    public static int Schedule(List<(int type, int mem)> jobs, int m, int k, int d)
-    {
-        if (jobs.Count == 0) return 0;
-
-        var remaining = new List<(int type, int mem)>(jobs);
-
-        var machines = new List<Machine>();
-        for (int i = 0; i < m; i++)
-            machines.Add(new Machine());
-
-        int time = 0;
-
-        while (remaining.Count > 0)
+        public int ModelType { get; set; }
+        public int MemoryRequirement { get; set; }
+ 
+        public Job(int modelType, int memoryRequirement)
         {
-            time++;
-            bool progress = false;
-
-            for (int i = 0; i < m; i++)
-            {
-                var machine = machines[i];
-
-                int bestIndex = -1;
-                int bestDiff = int.MaxValue;
-
-                for (int j = 0; j < remaining.Count; j++)
-                {
-                    var job = remaining[j];
-
-                    int diff = Math.Abs(machine.Memory - job.mem);
-                    if (diff > d) continue;
-
-                    if (machine.LastRun.ContainsKey(job.type))
-                    {
-                        if (time - machine.LastRun[job.type] <= k)
-                            continue;
-                    }
-
-                    if (diff < bestDiff)
-                    {
-                        bestDiff = diff;
-                        bestIndex = j;
-                    }
-                }
-
-                if (bestIndex != -1)
-                {
-                    var job = remaining[bestIndex];
-
-                    machine.Memory = job.mem;
-                    machine.LastRun[job.type] = time;
-
-                    remaining.RemoveAt(bestIndex);
-                    progress = true;
-                }
-                else
-                {
-                    machine.Memory = Math.Max(0, machine.Memory - 1);
-                }
-            }
-
-            if (!progress)
-                return -1;
+            ModelType = modelType;
+            MemoryRequirement = memoryRequirement;
         }
-
-        return time;
     }
-
-    static void Main()
+ 
+    private class JobItem : IComparable<JobItem>
     {
-        var jobs1 = new List<(int, int)>
+        public int Mem;
+        public int Id;
+ 
+        public JobItem(int mem, int id)
         {
-            (1,5), (2,3), (1,6)
-        };
-
-        var jobs2 = new List<(int, int)>
+            Mem = mem;
+            Id = id;
+        }
+ 
+        public int CompareTo(JobItem other)
         {
-            (1,10), (1,1)
+            int cmp = Mem.CompareTo(other.Mem);
+            return cmp != 0 ? cmp : Id.CompareTo(other.Id);
+        }
+    }
+ 
+    private class Machine : IComparable<Machine>
+    {
+        public int Id;
+        public long AvailableTime = 1;
+        public long Memory = 0;
+        public bool HasRun = false;
+        public int LastModelType = -1;
+        public long CooldownEndTime = 1;
+ 
+        public int CompareTo(Machine other)
+        {
+            int cmp = AvailableTime.CompareTo(other.AvailableTime);
+            return cmp != 0 ? cmp : Id.CompareTo(other.Id);
+        }
+    }
+ 
+    public static long Schedule(List<Job> jobs, int M, int K, int D)
+    {
+      throw new NotImplementedException();
+    }
+ 
+    public static void Main()
+    {
+        // Test Case 1: Expected => 4
+        var jobs1 = new List<Job>
+        {
+            new Job(1, 5),
+            new Job(2, 3),
+            new Job(1, 6)
         };
-
-        Console.WriteLine(Schedule(jobs1, 2, 2, 2)); // 4
-        Console.WriteLine(Schedule(jobs2, 1, 0, 2)); // -1
+        Console.WriteLine("Test 1: " + Schedule(jobs1, 2, 2, 2)); // Output: 4
+ 
+        // Test Case 2: Expected => -1
+        var jobs2 = new List<Job>
+        {
+            new Job(1, 10),
+            new Job(1, 1)
+        };
+        Console.WriteLine("Test 2: " + Schedule(jobs2, 1, 0, 2)); // Output: -1
     }
 }
 `,
             hints: [
-                "Track machine memory state after each execution.",
-                "Cooldown should be validated per machine and model type.",
-                "Idle machines reduce memory by 1 each time unit.",
-                "Choose the best matching job using minimum memory difference."
+                "Use one SortedSet<Machine> as a min-heap to jump directly to the earliest AvailableTime and a second SortedSet<JobItem> ordered by (Mem, Id).",
+                "Jump straight to CooldownEndTime (preserving memory) when blocked only by LastModelType, while decaying memory by 1 only when genuinely idle outside cooldown.",
+                "Immediately return -1 on any tick where zero jobs run, zero machines are busy in the future, and zero machines are waiting out a cooldown."
             ],
             solution: `
 using System;
 using System.Collections.Generic;
-using System.Linq;
-
-class Solution
+ 
+public class DistributedTrainingScheduler
 {
-    class Machine
+    public class Job
     {
-        public int Memory = 0;
-        public Dictionary<int, int> LastRun =
-            new Dictionary<int, int>();
-    }
-
-    public static int Schedule(
-        List<(int type, int mem)> jobs,
-        int m,
-        int k,
-        int d)
-    {
-        if (jobs.Count == 0)
-            return 0;
-
-        var remaining = new List<(int type, int mem)>(jobs);
-
-        var machines = new List<Machine>();
-
-        for (int i = 0; i < m; i++)
-            machines.Add(new Machine());
-
-        int time = 0;
-
-        while (remaining.Count > 0)
+        public int ModelType { get; set; }
+        public int MemoryRequirement { get; set; }
+ 
+        public Job(int modelType, int memoryRequirement)
         {
-            time++;
-
-            bool progress = false;
-
-            for (int i = 0; i < m; i++)
+            ModelType = modelType;
+            MemoryRequirement = memoryRequirement;
+        }
+    }
+ 
+    private class JobItem : IComparable<JobItem>
+    {
+        public int Mem;
+        public int Id;
+ 
+        public JobItem(int mem, int id)
+        {
+            Mem = mem;
+            Id = id;
+        }
+ 
+        public int CompareTo(JobItem other)
+        {
+            int cmp = Mem.CompareTo(other.Mem);
+            return cmp != 0 ? cmp : Id.CompareTo(other.Id);
+        }
+    }
+ 
+    private class Machine : IComparable<Machine>
+    {
+        public int Id;
+        public long AvailableTime = 1;
+        public long Memory = 0;
+        public bool HasRun = false;
+        public int LastModelType = -1;
+        public long CooldownEndTime = 1;
+ 
+        public int CompareTo(Machine other)
+        {
+            int cmp = AvailableTime.CompareTo(other.AvailableTime);
+            return cmp != 0 ? cmp : Id.CompareTo(other.Id);
+        }
+    }
+ 
+    public static long Schedule(List<Job> jobs, int M, int K, int D)
+    {
+        if (jobs == null || jobs.Count == 0) return 0;
+        int n = jobs.Count;
+ 
+        var availableJobs = new SortedSet<JobItem>();
+        for (int i = 0; i < n; i++)
+        {
+            availableJobs.Add(new JobItem(jobs[i].MemoryRequirement, i));
+        }
+ 
+        var machineHeap = new SortedSet<Machine>();
+        int activeMachines = Math.Min(M, n);
+        for (int i = 0; i < activeMachines; i++)
+        {
+            machineHeap.Add(new Machine { Id = i });
+        }
+ 
+        long currentTime = 1;
+        long maxCompletionTime = 0;
+ 
+        while (availableJobs.Count > 0)
+        {
+            if (machineHeap.Min.AvailableTime > currentTime)
             {
-                var machine = machines[i];
-
-                int bestIndex = -1;
-                int bestDiff = int.MaxValue;
-
-                for (int j = 0; j < remaining.Count; j++)
+                currentTime = machineHeap.Min.AvailableTime;
+            }
+ 
+            var readyMachines = new List<Machine>();
+            while (machineHeap.Count > 0 && machineHeap.Min.AvailableTime == currentTime)
+            {
+                var m = machineHeap.Min;
+                machineHeap.Remove(m);
+                readyMachines.Add(m);
+            }
+ 
+            bool anyJobScheduledThisTick = false;
+            bool anyMachineWaitingOnCooldown = false;
+ 
+            foreach (var machine in readyMachines)
+            {
+                if (availableJobs.Count == 0)
                 {
-                    var job = remaining[j];
-
-                    int diff =
-                        Math.Abs(machine.Memory - job.mem);
-
-                    if (diff > d)
-                        continue;
-
-                    if (machine.LastRun.ContainsKey(job.type))
-                    {
-                        if (time - machine.LastRun[job.type] <= k)
-                            continue;
-                    }
-
-                    if (diff < bestDiff)
-                    {
-                        bestDiff = diff;
-                        bestIndex = j;
-                    }
+                    machineHeap.Add(machine);
+                    continue;
                 }
-
-                if (bestIndex != -1)
+ 
+                JobItem chosenJob = null;
+ 
+                if (!machine.HasRun)
                 {
-                    var job = remaining[bestIndex];
-
-                    machine.Memory = job.mem;
-
-                    machine.LastRun[job.type] = time;
-
-                    remaining.RemoveAt(bestIndex);
-
-                    progress = true;
+                    chosenJob = availableJobs.Min;
                 }
                 else
                 {
-                    machine.Memory =
-                        Math.Max(0, machine.Memory - 1);
+                    long minAllowedMem = machine.Memory - D;
+                    long maxAllowedMem = machine.Memory + D;
+ 
+                    int lowBound = minAllowedMem < int.MinValue ? int.MinValue : (int)minAllowedMem;
+                    int highBound = maxAllowedMem > int.MaxValue ? int.MaxValue : (int)maxAllowedMem;
+ 
+                    if (lowBound <= highBound)
+                    {
+                        var view = availableJobs.GetViewBetween(
+                            new JobItem(lowBound, -1),
+                            new JobItem(highBound, int.MaxValue)
+                        );
+ 
+                        bool isOnCooldown = currentTime < machine.CooldownEndTime;
+ 
+                        foreach (var candidate in view)
+                        {
+                            if (!isOnCooldown || jobs[candidate.Id].ModelType != machine.LastModelType)
+                            {
+                                chosenJob = candidate;
+                                break;
+                            }
+                        }
+ 
+                        if (chosenJob == null && view.Count > 0 && isOnCooldown)
+                        {
+                            anyMachineWaitingOnCooldown = true;
+                        }
+                    }
+                }
+ 
+                if (chosenJob != null)
+                {
+                    availableJobs.Remove(chosenJob);
+ 
+                    machine.HasRun = true;
+                    machine.Memory = chosenJob.Mem;
+                    machine.LastModelType = jobs[chosenJob.Id].ModelType;
+                    machine.CooldownEndTime = currentTime + K + 1;
+                    machine.AvailableTime = currentTime + 1;
+ 
+                    anyJobScheduledThisTick = true;
+                    maxCompletionTime = Math.Max(maxCompletionTime, currentTime);
+                    machineHeap.Add(machine);
+                }
+                else
+                {
+                    if (currentTime < machine.CooldownEndTime)
+                    {
+                        // Waiting out modelType cooldown: advance to CooldownEndTime without losing memory
+                        long earliestBusyMachine = machineHeap.Count > 0 ? machineHeap.Min.AvailableTime : long.MaxValue;
+                        long nextTime = Math.Min(machine.CooldownEndTime, earliestBusyMachine);
+                        if (nextTime <= currentTime) nextTime = currentTime + 1;
+                        machine.AvailableTime = nextTime;
+                    }
+                    else
+                    {
+                        // Truly idle (not on cooldown): memory decays by 1
+                        machine.Memory = Math.Max(0L, machine.Memory - 1);
+                        machine.AvailableTime = currentTime + 1;
+                    }
+ 
+                    machineHeap.Add(machine);
                 }
             }
-
-            if (!progress)
+ 
+            bool otherMachinesBusy = machineHeap.Count > readyMachines.Count;
+            if (!anyJobScheduledThisTick && !anyMachineWaitingOnCooldown && !otherMachinesBusy)
+            {
                 return -1;
+            }
         }
-
-        return time;
+ 
+        return maxCompletionTime;
     }
-
-    static void Main()
+ 
+    public static void Main()
     {
-        var jobs1 = new List<(int, int)>
+        // Test Case 1: Expected => 4
+        var jobs1 = new List<Job>
         {
-            (1,5),
-            (2,3),
-            (1,6)
+            new Job(1, 5),
+            new Job(2, 3),
+            new Job(1, 6)
         };
-
-        var jobs2 = new List<(int, int)>
+        Console.WriteLine("Test 1: " + Schedule(jobs1, 2, 2, 2)); // Output: 4
+ 
+        // Test Case 2: Expected => -1
+        var jobs2 = new List<Job>
         {
-            (1,10),
-            (1,1)
+            new Job(1, 10),
+            new Job(1, 1)
         };
-
-        Console.WriteLine(
-            Schedule(jobs1, 2, 2, 2)); // 4
-
-        Console.WriteLine(
-            Schedule(jobs2, 1, 0, 2)); // -1
+        Console.WriteLine("Test 2: " + Schedule(jobs2, 1, 0, 2)); // Output: -1
     }
 }
 `
@@ -6274,7 +6535,7 @@ Add three things to the system:
 The TestAddTransaction and TestGetTypeSummary tests are provided.
 */
 `,
-            starterCode: '
+            starterCode: `
 using System;
 using System.Collections.Generic;
 using System.Collections; 
@@ -6551,7 +6812,7 @@ public class Program
         system.AddTransaction(new Transaction("t006", 101,  50.00, TransactionType.Fee,        6, "Service fee",  "SRC_A"));
         system.AddTransaction(new Transaction("t007", 202, 200.00, TransactionType.Transfer,   7, "Wire",         "SRC_A"));
         system.AddTransaction(new Transaction("t008", 101,  20.00, TransactionType.Interest,   8, "Interest",     "SRC_A"));
- 
+    }
 /* Add new tests*/
 
 
@@ -6565,7 +6826,7 @@ public class Program
         if (failures.Count == 0) 
             Console.WriteLine("All tests passed successfully."); 
     } 
-}  
+}
 `, 
             hints: [ 
                 "Use a dictionary for tracking balances", 
